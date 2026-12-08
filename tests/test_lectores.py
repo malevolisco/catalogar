@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Los lectores del XML de Reuters y de los datos de AP, con fichas de muestra."""
+from pathlib import Path
 import pytest
 
 import ap_json
@@ -97,3 +98,15 @@ def test_cont_manda_sobre_comments_y_sin_texto_se_va_a_la_web():
     assert por["0707"] == (cont, "Cont.")                    # Cont. manda
     assert por["0708"] == (otro, "Comments")                 # Cont. sin texto de agencia: el de Comments
     assert por["0709"] == ("", "")                           # ninguno: a la web de la agencia, como siempre
+
+
+def test_ap_con_otra_fecha_no_es_no_encontrado():
+    """AP no repite numeros: el de Haiti (llegada 27/11, actualizado el 2/12, pedido con el 4/12) se hace con aviso."""
+    from extractor import aviso_fecha_ap
+    aviso = aviso_fecha_ap("4712345", "04/12/2026", "27/11/2026")
+    assert "04/12/2026" in aviso and "27/11/2026" in aviso and "4712345" in aviso
+    assert aviso_fecha_ap("4712345", "27/11/2026", "27/11/2026") == ""
+    assert aviso_fecha_ap("4712345", None, "27/11/2026") == ""
+    assert aviso_fecha_ap("4712345", "04/12/2026", "") == ""
+    fuente = (Path(__file__).resolve().parent.parent / "extractor.py").read_text(encoding="utf-8")
+    assert "NO ENCONTRADO EN ESA FECHA. El envio" not in fuente           # ya no se descarta por la fecha
