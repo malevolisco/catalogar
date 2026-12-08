@@ -340,6 +340,16 @@ def abrir_contexto(pw, headless=False, canal="auto", ruta=None, ligero=None, ocu
     raise RuntimeError(f"No se pudo abrir ningun navegador: {ultimo}")
 
 
+def aviso_fecha_ap(numero, pedida, de_ap):
+    """AP no repite Story No (Reuters si): si la fecha pedida no es la de AP, el envio es el mismo igualmente. AP
+    guarda la de la PRIMERA llegada y luego lo actualiza con el mismo numero (imagenes de dias despues), y en
+    MediaCentral entra con la de la actualizacion. Antes esto daba NO ENCONTRADO; ahora solo un aviso."""
+    if pedida and de_ap and pedida != de_ap:
+        return (f"Fecha pedida {pedida}; AP da el envio {numero} como del {de_ap} (llegada original: AP actualiza "
+                "con el mismo numero). Se hace igual: comprobar que es el envio que se queria")
+    return ""
+
+
 class NeedsLogin(Exception):
     """La sesion de la agencia ha caducado o no existe."""
 
@@ -1567,8 +1577,9 @@ class Extractor:
         if numero not in (datos["id"] or "") and numero not in datos["texto"]:
             raise NotFound(f"La ficha abierta no contiene el ID {numero}")
         fecha_ficha = datos["fecha"] or fecha or ""
-        if fecha and fecha_ficha and fecha != fecha_ficha:
-            raise NotFound(f"NO ENCONTRADO EN ESA FECHA. El envio {numero} es del {fecha_ficha}")
+        aviso = aviso_fecha_ap(numero, fecha, fecha_ficha)
+        if aviso:
+            avisos.append(aviso)
 
         minis = self.miniaturas(numero, self.n_miniaturas)
 
