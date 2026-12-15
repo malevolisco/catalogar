@@ -71,6 +71,9 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   si no abre ninguno, a la pagina de entrada + _login_auto y otra vez; entra pero siguen sin abrir = sesion buena.
   AP con otra fecha (8 dic, Haiti pedido con el 4/12, AP lo da del 27/11): AP guarda la primera llegada y
   actualiza con el mismo Story No; ya no es NO ENCONTRADO sino aviso (extractor.aviso_fecha_ap). Reuters, igual.
+  Anotaciones 15 dic: Horizon de AP (HZ en titular/slug) -> situaciones "horizon", pista PISTA_HORIZON (mas mimo).
+  Reuters con numero repetido sin fecha (4869: Cuba en vez de Ucrania): manda el slug del Name de la lista
+  (Extractor._por_slug, titulo= en fetch). Criterio: PRINCIPE ENRIQUE, PRINCESA CARLOTA, MERCADILLO DE NAVIDAD.
 - Agilidad (9 oct): hilo "copias" (Worker._bucle_copias) copia cada segundo las pendientes que ya estan hechas, sin
   turno ni navegador ni modelo. Al borrar un lote, sus hechas van a cola/archivo_hechas.json (ESTADO.archivo,
   5000 fichas) y ya_hecha busca tambien ahi. Registro "hecha en X s (agencia A s, redaccion R s, ...)".

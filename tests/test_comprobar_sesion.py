@@ -72,7 +72,7 @@ class Extractor:
         if self.caducada_en_portada:
             raise NeedsLogin(f"Sesion de {agencia} caducada")
 
-    def fetch(self, numero, fecha=None, creado=None):
+    def fetch(self, numero, fecha=None, creado=None, titulo=None):
         self.pedidos.append((numero, fecha))
         if numero in self.abren or (self.dentro and self.abre_tras_entrar):
             return {"texto": "SHOTLIST ...", "headline": "H"}

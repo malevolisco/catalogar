@@ -56,6 +56,7 @@ def trozos(ficha):
         "shows": shows.upper(),
         "script": extraer_script(texto).upper(),
         "cabecera": cabecera.upper(),
+        "titulo": "\n".join(str(ficha.get(k) or "") for k in ("headline", "slug")).upper(),    # solo titular y slug
         "todo": texto.upper(),
         "agencia": (ficha.get("agencia") or "").upper(),
     }
@@ -196,6 +197,11 @@ REGLAS = [
          rx=_r(r"\bOBIT(?:UARY)?\b|\bDIES\b|\bDEAD\s+AT\s+\d|\bDEATH\s+OF\b|\bPASSE[SD]\s+AWAY\b|\bLYING\s+IN\s+STATE\b|\bSTATE\s+FUNERAL\b"),
          formula=None, cruce=None,
          aviso="Posible obituario: si trae material de archivo, patron ARCHIVO ... CON MOTIVO DE SU MUERTE"),
+    # reportajes Horizon de AP: llevan HZ en el titulo ("HZ Haiti Gangs"); Adrian los quiere con mas mimo
+    dict(clave="horizon", donde=("titulo",), solo_agencia="AP",
+         rx=_r(r"(?:^|[\s(\[/_-])HZ(?=[\s)\]/:_-]|$)|\bAP\s+HORIZONS?\b", re.M),
+         formula=None, cruce=None,
+         aviso="Reportaje Horizon de AP (HZ en el titulo): reportaje elaborado, ficha con mas detalle"),
     dict(clave="tercero", donde=("cabecera", "todo"),
          rx=_r(r"^PAID CONTENT FROM (.+)$", re.M),
          formula=None, cruce=None,
@@ -241,6 +247,8 @@ def detectar(ficha):
     vistos = set()
     for regla in REGLAS:
         if regla.get("salvo_agencia") and t["agencia"] == regla["salvo_agencia"]:
+            continue
+        if regla.get("solo_agencia") and t["agencia"] != regla["solo_agencia"]:
             continue
         for donde in regla["donde"]:
             m = regla["rx"].search(t[donde])
@@ -300,6 +308,13 @@ def detectar(ficha):
     return situaciones
 
 
+PISTA_HORIZON = ("- Reportaje Horizon de AP (HZ en el titular): no es una noticia del dia sino un reportaje elaborado, y va "
+                 "con mas cuidado que una ficha normal. Patron de reportaje, recursos primero. El NAME dice el asunto del "
+                 "reportaje, no solo el lugar. El COMMENT describe con detalle, en el orden del montaje, los lugares, "
+                 "las escenas y las personas que se ven, y despues lo hablado segun el criterio (cada persona con "
+                 "nombre y cargo; los testimonios, juntos). HZ no se escribe en la ficha")
+
+
 def pistas(situaciones):
     """Lo que se le dice al modelo: las frases de RESTRICCIONES que se esperan y por que."""
     lineas = []
@@ -312,8 +327,10 @@ def pistas(situaciones):
             nota = (": SIN SONIDO solo si es video grabado sin audio; en capturas, fotos o publicaciones en redes no se marca"
                     if clave == "mudo" else "")
             lineas.append(f"- Situacion: {clave} ({situaciones['evidencia'].get(clave, '')}){nota}")
-    if not lineas and situaciones["claves"] == []:
+    if not lineas and not [c for c in situaciones["claves"] if c != "horizon"]:
         lineas.append("- Ninguna restriccion reconocida en el texto: si no ves otra, RESTRICCIONES es SIN AVISO")
+    if "horizon" in situaciones["claves"]:
+        lineas.append(PISTA_HORIZON)
     acto = situaciones.get("acto")
     if acto:
         linea = f"- Tipo de acto segun el shotlist: {DESCRIPTOR_TEXTO[acto['clase']]} (\"{acto['evidencia']}\")"

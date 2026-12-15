@@ -26,7 +26,7 @@ def worker(monkeypatch):
     orden, cerrados = [], []
 
     class Navegador:
-        def fetch(self, numero, fecha=None, creado=None):
+        def fetch(self, numero, fecha=None, creado=None, titulo=None):
             time.sleep(0.05)
             orden.append(numero)
             return {"headline": "H", "fecha": "08/10/2026"}
@@ -66,7 +66,7 @@ def test_la_pagina_distingue_agencia_y_redaccion(worker, monkeypatch):
     ficha_de = {f["numero"]: f for l in servidor.ESTADO.lotes for f in l["fichas"]}
 
     class Navegador:
-        def fetch(self, numero, fecha=None, creado=None):
+        def fetch(self, numero, fecha=None, creado=None, titulo=None):
             vistas.append(("leyendo", ficha_de[numero]["fase"]))
             return {"headline": "H", "fecha": "08/10/2026", "numero": numero}
 
@@ -237,7 +237,7 @@ def test_reuters_sin_fecha_se_copia_si_la_agencia_confirma_la_fecha(worker, monk
     monkeypatch.setitem(servidor.CFG, "ya_hecha_dias", 3)
 
     class Agencia:
-        def fetch(self, numero, fecha=None, creado=None):
+        def fetch(self, numero, fecha=None, creado=None, titulo=None):
             return {"headline": "H", "fecha": "08/10/2026", "slug": "S", "numero": numero}
 
     llamadas = []
@@ -261,7 +261,7 @@ def test_fallo_pasajero_se_reintenta_en_el_lote(worker, monkeypatch):
     intentos = []
 
     class Agencia:
-        def fetch(self, numero, fecha=None, creado=None):
+        def fetch(self, numero, fecha=None, creado=None, titulo=None):
             intentos.append(numero)
             if len(intentos) == 1:
                 raise RuntimeError("Page.goto: Target page, context or browser has been closed")
