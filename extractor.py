@@ -874,7 +874,7 @@ class Extractor:
             return None
 
     @staticmethod
-    def _elegir(candidatos, fecha, creado=None):
+    def _elegir(candidatos, fecha, creado=None, titulo=None):
         """Con fecha, el de esa fecha. Con creado (cuando entro en MediaCentral, datetime), el ultimo que la
         agencia mando antes de ese momento: un envio no puede entrar antes de mandarse, y los numeros de
         Reuters se repiten cada pocos dias. Devuelve (candidato, motivo) con motivo "" o el texto de aviso."""
@@ -887,6 +887,10 @@ class Extractor:
         if not candidatos:
             raise NotFound("NO ENCONTRADO")
         orden = sorted(candidatos, key=Extractor._clave_orden, reverse=True)      # mas reciente primero; a igualdad, revision mas alta
+        if titulo and not fecha and len({c["fecha"] for c in candidatos}) > 1:
+            elegido = Extractor._por_slug(orden, titulo)
+            if elegido:
+                return elegido, "coincide con el titulo de la lista de MediaCentral"
         if creado and not fecha and len({c["fecha"] for c in candidatos}) > 1:
             tope = creado + timedelta(minutes=30)             # margen por relojes y zonas horarias
             antes = [c for c in orden if Extractor._momento(c) and Extractor._momento(c) <= tope]
@@ -895,6 +899,26 @@ class Extractor:
             return orden[0], (f"todos los envios con este numero son posteriores a su entrada en MediaCentral "
                               f"({creado:%d/%m/%Y %H:%M}); cogido el mas reciente")
         return orden[0], ""
+
+    @staticmethod
+    def _por_slug(orden, titulo):
+        """Entre envios con el mismo numero, el que lleva el slug del titulo de la lista ("UKRAINE-CRISIS/
+        ATTACK: titular" -> UKRAINE CRISIS ATTACK). Solo si uno se parece claramente mas que los demas."""
+        def palabras(t):
+            return set(re.findall(r"[A-Z0-9]{2,}", (t or "").upper()))
+        buscado = palabras(str(titulo).split(":")[0])
+        if not buscado:
+            return None
+        notas = []
+        for c in orden:
+            suyas = palabras(c.get("slug"))
+            notas.append((len(buscado & suyas) / len(buscado | suyas) if suyas else 0.0, c))
+        mejor = max(n for n, _ in notas)
+        ganadores = [c for n, c in notas if n == mejor]
+        segunda = max([n for n, c in notas if c not in ganadores] or [0.0])
+        if mejor >= 0.5 and len({c["fecha"] for c in ganadores}) == 1 and mejor - segunda >= 0.25:
+            return ganadores[0]
+        return None
 
     def _abrir_reuters(self, cand, numero):
         page = self._page
@@ -998,7 +1022,7 @@ class Extractor:
         self.captura(f"no_encontrado_{numero}_id")
         return []
 
-    def _fetch_reuters(self, numero, fecha, creado=None):
+    def _fetch_reuters(self, numero, fecha, creado=None, titulo=None):
         import time as _time
         page = self._page
         t0 = _time.time()
@@ -1037,7 +1061,7 @@ class Extractor:
                   + ", ".join(f"{c['fecha']} {c.get('hora') or ''} v{c['rev']}{' [enlace]' if c.get('href') else ' [sin enlace]'}"
                               for c in sorted(candidatos, key=Extractor._clave_orden, reverse=True)),
                   file=sys.stderr)
-        cand, motivo = self._elegir(candidatos, fecha, creado)
+        cand, motivo = self._elegir(candidatos, fecha, creado, titulo)
         avisos_lista = []
         if por_id:
             avisos_lista.append(f"La busqueda de Reuters por numero no devolvia el {numero}: encontrado por su "
@@ -1045,7 +1069,10 @@ class Extractor:
         otras = sorted({c["fecha"] for c in candidatos} - {cand["fecha"]})
         if otras and not fecha:
             cuando = cand["fecha"] + (f" a las {cand['hora']}" if cand.get("hora") else "")
-            if creado and not motivo:
+            if motivo.startswith("coincide"):
+                avisos_lista.append(f"Hay mas envios con el numero {numero}: {', '.join(otras)}. Cogido el del {cuando}, "
+                                    f"el que {motivo}")
+            elif creado and not motivo:
                 avisos_lista.append(f"Hay mas envios con el numero {numero}: {', '.join(otras)}. Cogido el del {cuando}, "
                                     f"el ultimo antes de entrar en MediaCentral ({creado:%d/%m/%Y %H:%M})")
             elif creado:
@@ -1674,12 +1701,14 @@ class Extractor:
             "avisos": avisos,
         }
 
-    def fetch(self, numero, fecha=None, creado=None):
+    def fetch(self, numero, fecha=None, creado=None, titulo=None):
         """Devuelve dict con agencia, numero, fecha, rev, slug, headline, url, texto.
         4 cifras -> Reuters Connect (Edit No); 7 cifras -> AP Newsroom (Story No);
         AAAA_NNNNNNNN -> EBU News Exchange (Item ID).
         creado: cuando entro el envio en MediaCentral ("dd/mm/aaaa HH:MM"), para elegir entre los
-        envios de Reuters que repiten numero; con fecha no hace falta."""
+        envios de Reuters que repiten numero; con fecha no hace falta.
+        titulo: el Name de la lista de MediaCentral ("UKRAINE-CRISIS/...: titular"), si lo hay; entre envios de
+        Reuters con el mismo numero, manda el que lleva ese slug (el 4869 de Ucrania y el de Cuba)."""
         numero = numero.strip().upper()
         momento = None
         if creado:
@@ -1703,7 +1732,7 @@ class Extractor:
                 if len(numero) >= 6:
                     ficha = self._fetch_ap(numero, fecha)
                 else:
-                    ficha = self._fetch_reuters(numero.zfill(4), fecha, momento)
+                    ficha = self._fetch_reuters(numero.zfill(4), fecha, momento, titulo)
         except (NeedsLogin, AntiBot):
             self._ver_completa()                 # quien entre en la pestaña Navegador la vera entera
             raise

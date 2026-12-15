@@ -1093,7 +1093,8 @@ class Worker(threading.Thread):
         t0 = time.time()
         try:
             datos = self.abrir_navegador().fetch(ficha["numero"], ficha["fecha"] or None,
-                                                 creado=ficha.get("creado") or None)
+                                                 creado=ficha.get("creado") or None,
+                                                 titulo=ficha.get("headline") or None)
         except (NeedsLogin, AntiBot) as e:
             self.sesion_caducada(e)
             self._a_la_cola(ficha)                 # no es un error de la ficha: se reintenta sola
