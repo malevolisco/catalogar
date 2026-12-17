@@ -350,6 +350,10 @@ def aviso_fecha_ap(numero, pedida, de_ap):
     return ""
 
 
+ENCAJA_DUDOSO = 0.34   # del Name de la lista, menos de un tercio de sus palabras en el envio abierto: no es ese
+ENCAJA_SI = 0.6        # mas de la mitad larga: es ese
+
+
 class NeedsLogin(Exception):
     """La sesion de la agencia ha caducado o no existe."""
 
@@ -1081,6 +1085,67 @@ class Extractor:
                 avisos_lista.append(f"Hay mas envios con el numero {numero}: {', '.join(otras)}. "
                                     f"Cogido el mas reciente, del {cuando}")
         t1 = _time.time()
+        leida = self._leer_candidato(cand, numero, avisos_lista)
+        if self.debug:
+            print(f"[debug] Reuters ficha en {_time.time() - t1:.1f} s · total {_time.time() - t0:.1f} s", file=sys.stderr)
+        # con el Name de la lista (CSV de MediaCentral): el envio abierto tiene que ser el de ese Name. Si no se
+        # parece nada y el numero tiene envios de otros dias, se prueban esos; si ninguno encaja, alerta
+        alerta = ""
+        otros = [c for c in sorted(candidatos, key=Extractor._clave_orden, reverse=True)
+                 if c is not cand and c["fecha"] != cand["fecha"]]
+        if titulo and not fecha and otros and Extractor._encaja(titulo, leida) < ENCAJA_DUDOSO:
+            mejor = None
+            for otro in otros:
+                avisos_otro = []
+                try:
+                    prueba = self._leer_candidato(otro, numero, avisos_otro, url_lista=url)
+                except (NeedsLogin, AntiBot):
+                    raise
+                except Exception:
+                    continue                                    # ese no se pudo abrir: el siguiente
+                if Extractor._encaja(titulo, prueba) >= ENCAJA_SI:
+                    mejor = (otro, prueba, avisos_otro)
+                    break
+            if mejor:
+                anterior = cand["fecha"]
+                cand, leida = mejor[0], mejor[1]
+                avisos_lista.extend(mejor[2])
+                avisos_lista.append(f"El envio del {anterior} no era el del Name de la lista: cogido el del "
+                                    f"{cand['fecha']}, que si lo es")
+            else:
+                alerta = (f"ALERTA: El envio {numero} abierto ({leida['slug'] or leida['headline'][:60]}, del "
+                          f"{cand['fecha']}) no coincide con el Name de la lista ({str(titulo)[:80]}), ni ningun otro "
+                          "envio con ese numero: comprobar que es el clip")
+                leida = self._leer_candidato(cand, numero, [], url_lista=url)   # se vuelve al elegido (fotogramas)
+        info, headline, texto, xml = leida["info"], leida["headline"], leida["texto"], leida["xml"]
+        minis = self._fotogramas_xml(numero, xml, self.n_miniaturas) if xml else []
+        if not minis:
+            dia = cand["fecha"] or info.get("fecha") or (xml or {}).get("fecha") or ""
+            propias = (str(numero).zfill(4) + dia.replace("/", "")) if re.fullmatch(r"\d{2}/\d{2}/\d{4}", dia) else ""
+            minis = self.miniaturas(numero, self.n_miniaturas, propias=propias)
+        return {
+            "agencia": "REUTERS",
+            "miniaturas": minis,
+            "numero": numero,
+            "fecha": cand["fecha"] or info.get("fecha") or (xml or {}).get("fecha"),
+            "rev": cand["rev"] or info.get("rev") or (xml or {}).get("rev"),
+            "slug": leida["slug"],
+            "headline": headline,
+            "url": page.url,
+            "texto": texto,
+            "avisos": avisos_lista,
+            "alerta": alerta,
+            "fuente_texto": "xml" if xml else "pagina",
+        }
+
+    def _leer_candidato(self, cand, numero, avisos, url_lista=None):
+        """Abre uno de los envios de la lista de Reuters y lee su ficha (y su XML si se puede). url_lista: si ya
+        se ha abierto otro, la busqueda a la que volver para encontrar este (los que no traen enlace se buscan
+        en la lista por su fecha y hora)."""
+        page = self._page
+        if url_lista and not cand.get("href"):
+            page.goto(url_lista, wait_until="domcontentloaded")
+            self._sondear_lista(numero, 15000)
         self._abrir_reuters(cand, numero)
         self._comprobar_acceso("Reuters Connect")
         # esperar a que la ficha tenga datos (script y Details), max 30 s
@@ -1094,35 +1159,29 @@ class Extractor:
                 break
             page.wait_for_timeout(500)
             restante -= 500
-        if self.debug:
-            print(f"[debug] Reuters ficha en {_time.time() - t1:.1f} s · total {_time.time() - t0:.1f} s", file=sys.stderr)
         self._dump(f"{numero}_ficha")
-
         info = self._parse_id(page.url) or {}
         headline, texto, slug_ficha = self._leer_ficha()
         # el XML de la ficha (boton XML), si se consigue, manda sobre lo leido en la pagina: trae el guion
         # completo y las restricciones tal cual, sin depender de como este dibujada
-        xml = self._xml_reuters(numero, avisos_lista) if self.reuters_xml else None
+        xml = self._xml_reuters(numero, avisos) if self.reuters_xml else None
         if xml:
             headline, texto = xml["headline"] or headline, xml["texto"]
-        minis = self._fotogramas_xml(numero, xml, self.n_miniaturas) if xml else []
-        if not minis:
-            dia = cand["fecha"] or info.get("fecha") or (xml or {}).get("fecha") or ""
-            propias = (str(numero).zfill(4) + dia.replace("/", "")) if re.fullmatch(r"\d{2}/\d{2}/\d{4}", dia) else ""
-            minis = self.miniaturas(numero, self.n_miniaturas, propias=propias)
-        return {
-            "agencia": "REUTERS",
-            "miniaturas": minis,
-            "numero": numero,
-            "fecha": cand["fecha"] or info.get("fecha") or (xml or {}).get("fecha"),
-            "rev": cand["rev"] or info.get("rev") or (xml or {}).get("rev"),
-            "slug": (xml or {}).get("slug") or cand.get("slug") or slug_ficha,
-            "headline": headline,
-            "url": page.url,
-            "texto": texto,
-            "avisos": avisos_lista,
-            "fuente_texto": "xml" if xml else "pagina",
-        }
+        slug = (xml or {}).get("slug") or cand.get("slug") or slug_ficha or ""
+        return {"info": info, "headline": headline or "", "texto": texto, "slug_ficha": slug_ficha, "xml": xml,
+                "slug": slug}
+
+    @staticmethod
+    def _encaja(titulo, leida):
+        """Cuanto del Name de la lista ("UKRAINE-CRISIS/KHARKIV: Russian strike...") esta en el envio abierto:
+        la parte de las palabras del slug del Name que aparecen en su slug o su titular (0 a 1)."""
+        def palabras(t):
+            return set(re.findall(r"[A-Z0-9]{2,}", (t or "").upper()))
+        buscado = palabras(str(titulo).split(":")[0])
+        if not buscado:
+            return 1.0                       # sin Name util no hay con que comparar: no se duda del elegido
+        suyas = palabras(leida.get("slug")) | palabras(leida.get("headline"))
+        return len(buscado & suyas) / len(buscado)
 
     def _xml_reuters(self, numero, avisos):
         """Descarga el XML de la ficha abierta (boton XML) y lo lee con reuters_xml. None si no se puede:

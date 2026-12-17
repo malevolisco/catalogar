@@ -176,8 +176,9 @@ def alerta_script(ficha, max_paginas=None):
     m = medir(ficha.get("texto") or "", agencia=ficha.get("agencia") or "")
     ficha["script_paginas"] = m["paginas"]
     if max_paginas and m["paginas"] > max_paginas:
-        ficha["alerta"] = (f"ALERTA: Script cortado ({m['paginas']:g} paginas de Word, el archivo admite "
-                           f"{max_paginas:g}). Copiar script de este link: {ficha.get('url') or '(sin enlace)'}")
+        aviso = (f"ALERTA: Script cortado ({m['paginas']:g} paginas de Word, el archivo admite "
+                 f"{max_paginas:g}). Copiar script de este link: {ficha.get('url') or '(sin enlace)'}")
+        ficha["alerta"] = " | ".join(a for a in (ficha.get("alerta") or "", aviso) if a)   # la que hubiera, tambien
     return m
 
 
