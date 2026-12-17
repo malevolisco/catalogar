@@ -69,3 +69,10 @@ def test_vocabulario_en_el_criterio():
         assert "PRINCIPE ENRIQUE" in texto and "PRINCESA CARLOTA" in texto
         assert "todos los miembros de las familias reales" in texto and "PRINCIPE JORGE" in texto
         assert "MERCADILLO DE NAVIDAD, no MERCADO DE NAVIDAD" in texto
+
+
+def test_vocabulario_17_dic():
+    for fichero in ("reglas_patrones.md", "reglas.md", "reglas_ligeras.md"):
+        texto = (RAIZ / fichero).read_text(encoding="utf-8")
+        assert "ADDITIONAL SECRETARY" in texto and "SECRETARIO ADJUNTO" in texto, fichero
+        assert "BIELORRUSIA" in texto, fichero
