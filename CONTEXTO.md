@@ -77,6 +77,9 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   Reuters repetido (17 dic, Adrian: "ceñirse siempre al numero y por contexto al name... si va suelto, sin fecha,
   el ultimo"): con Name de lista, tras abrir se comprueba (_encaja); si no es, se prueban los otros dias y si
   ninguno, ALERTA. Suelto sin fecha: el mas reciente, sin comprobar.
+  RECENT de Reuters (21 dic, nota del equipo): RECENT en slug o "Recent footage..." -> situaciones "recent",
+  meses_que_abarca() de las datelines -> pista "RESUMEN OCTUBRE A DICIEMBRE 2026"; criterio D4. Los de Ucrania y
+  Oriente Medio no van a ARCA (se quedan en AP), pero se catalogan igual y sin aviso (Adrian).
 - Agilidad (9 oct): hilo "copias" (Worker._bucle_copias) copia cada segundo las pendientes que ya estan hechas, sin
   turno ni navegador ni modelo. Al borrar un lote, sus hechas van a cola/archivo_hechas.json (ESTADO.archivo,
   5000 fichas) y ya_hecha busca tambien ahi. Registro "hecha en X s (agencia A s, redaccion R s, ...)".

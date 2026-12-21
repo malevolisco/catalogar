@@ -57,6 +57,7 @@ PAIS + PALABRA CLAVE + una idea. Máximo 10 palabras y 80 caracteres; hasta 12 y
 - Personas: por nombre solo el protagonista y solo si es conocido por el público general; si no, su cargo corto con organización (DIRECTOR COMERCIAL BOEING, PORTAVOZ EXTERIORES) y el nombre al COMMENT. Las secundarias, por cargo (AMENAZAS CONTRA PRESIDENTE, no CONTRA MARCOS). Grupos, por el colectivo y la obra (LLEGADA REPARTO "THE ECHO CHAMBER"), no lista de nombres. Varias personas hablando de lo mismo: hasta tres apellidos o la categoría (JUGADORES, VECINOS).
 - DECLARACIONES + QUIEN + SOBRE + ASUNTO, siempre con SOBRE. Nunca ANTE ni CONTRA tras un nombre.
 - Organizaciones por siglas (ONU, OIEA, OTAN, UE, FMI, OMS, AFD).
+- RECENT de Reuters: NAME con RESUMEN y los meses que abarca (UCRANIA GUERRA RESUMEN OCTUBRE A DICIEMBRE 2026); COMMENT como siempre.
 - Deportes, aséptico: PAIS DEPORTE TORNEO RESUMEN PARTIDOS RONDA; un partido, RESUMEN PARTIDO GAUFF - BADOSA.
 
 Ejemplos:

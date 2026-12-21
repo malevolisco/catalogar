@@ -57,6 +57,7 @@ def trozos(ficha):
         "script": extraer_script(texto).upper(),
         "cabecera": cabecera.upper(),
         "titulo": "\n".join(str(ficha.get(k) or "") for k in ("headline", "slug")).upper(),    # solo titular y slug
+        "slug": str(ficha.get("slug") or "").upper(),
         "todo": texto.upper(),
         "agencia": (ficha.get("agencia") or "").upper(),
     }
@@ -197,6 +198,13 @@ REGLAS = [
          rx=_r(r"\bOBIT(?:UARY)?\b|\bDIES\b|\bDEAD\s+AT\s+\d|\bDEATH\s+OF\b|\bPASSE[SD]\s+AWAY\b|\bLYING\s+IN\s+STATE\b|\bSTATE\s+FUNERAL\b"),
          formula=None, cruce=None,
          aviso="Posible obituario: si trae material de archivo, patron ARCHIVO ... CON MOTIVO DE SU MUERTE"),
+    # envios RECENT de Reuters (recopilacion de las ultimas semanas de un conflicto o un brote): NAME con RESUMEN y
+    # los meses que abarcan (criterio 21 dic)
+    # en el slug (UKRAINE-CRISIS/RECENT) o un titular que lo dice (Recent footage of...); no "Recent floods kill..."
+    dict(clave="recent", donde=("slug", "titulo"), solo_agencia="REUTERS",
+         rx=_r(r"(?:^|[/_-])RECENT(?:[/_-]|$)|\bRECENT\s+(?:FOOTAGE|PICTURES|IMAGES|SCENES|VIDEO|COMPILATION)\b", re.M),
+         formula=None, cruce=None,
+         aviso="Envio RECENT de Reuters: el NAME lleva RESUMEN y los meses que abarca"),
     # reportajes Horizon de AP: llevan HZ en el titulo ("HZ Haiti Gangs"); Adrian los quiere con mas mimo
     dict(clave="horizon", donde=("titulo",), solo_agencia="AP",
          rx=_r(r"(?:^|[\s(\[/_-])HZ(?=[\s)\]/:_-]|$)|\bAP\s+HORIZONS?\b", re.M),
@@ -288,6 +296,8 @@ def detectar(ficha):
         if not any(n in terr for n in NUESTROS) and terr not in ajenos:
             ajenos.append(terr)
     situaciones = {"esperadas": esperadas, "claves": claves, "evidencia": evidencia, "territorios_ajenos": ajenos}
+    if "recent" in claves:
+        situaciones["meses"] = meses_que_abarca(ficha.get("texto") or "")
     # tipo de acto (rueda de prensa, declaraciones, entrevista...) segun el shotlist
     clase, pista = acto_por_texto(ficha)
     if clase:
@@ -306,6 +316,39 @@ def detectar(ficha):
     if avisos:
         ficha.setdefault("avisos", []).extend(avisos)
     return situaciones
+
+
+MESES_EN = {m: i for i, nombres in enumerate(
+    ["JANUARY JAN", "FEBRUARY FEB", "MARCH MAR", "APRIL APR", "MAY", "JUNE JUN", "JULY JUL", "AUGUST AUG",
+     "SEPTEMBER SEPT SEP", "OCTOBER OCT", "NOVEMBER NOV", "DECEMBER DEC"], 1) for m in nombres.split()}
+MESES_ES = "ENERO FEBRERO MARZO ABRIL MAYO JUNIO JULIO AGOSTO SEPTIEMBRE OCTUBRE NOVIEMBRE DICIEMBRE".split()
+# la fecha de una dateline, entre parentesis: (OCTOBER 15, 2026) o (15 October 2026)
+FECHA_DATELINE_RE = re.compile(r"\((?:[A-Z]+\.?\s+\d{1,2},?\s+(\d{4})|\d{1,2}\s+[A-Z]+\.?\s+(\d{4}))\)", re.I)
+
+
+def meses_que_abarca(texto):
+    """Los meses de las datelines del envio, del primero al ultimo, como van en el NAME: OCTUBRE A DICIEMBRE 2026,
+    NOVIEMBRE 2026 A ENERO 2027, OCTUBRE 2026. "" si no hay fechas."""
+    meses = set()
+    for m in FECHA_DATELINE_RE.finditer(texto or ""):
+        palabra = re.search(r"[A-Z]+", m.group(0).upper()).group(0)
+        if palabra in MESES_EN:
+            meses.add((int(m.group(1) or m.group(2)), MESES_EN[palabra]))
+    if not meses:
+        return ""
+    (a1, m1), (a2, m2) = min(meses), max(meses)
+    if (a1, m1) == (a2, m2):
+        return f"{MESES_ES[m1 - 1]} {a1}"
+    if a1 == a2:
+        return f"{MESES_ES[m1 - 1]} A {MESES_ES[m2 - 1]} {a2}"
+    return f"{MESES_ES[m1 - 1]} {a1} A {MESES_ES[m2 - 1]} {a2}"
+
+
+def pista_recent(meses):
+    return ("- Envio RECENT de Reuters (recopilacion de imagenes de las ultimas semanas): el NAME lleva RESUMEN y los "
+            "meses que abarca el envio, " + (f"RESUMEN {meses}" if meses else "RESUMEN [PRIMER MES] A [ULTIMO MES] [AÑO]")
+            + " (ej.: UCRANIA GUERRA RESUMEN OCTUBRE A DICIEMBRE 2026); es la unica fecha que admite el NAME. "
+            "El COMMENT, como cualquier envio de agencia")
 
 
 PISTA_HORIZON = ("- Reportaje Horizon de AP (HZ en el titular): no es una noticia del dia sino un reportaje elaborado, y va "
@@ -327,10 +370,12 @@ def pistas(situaciones):
             nota = (": SIN SONIDO solo si es video grabado sin audio; en capturas, fotos o publicaciones en redes no se marca"
                     if clave == "mudo" else "")
             lineas.append(f"- Situacion: {clave} ({situaciones['evidencia'].get(clave, '')}){nota}")
-    if not lineas and not [c for c in situaciones["claves"] if c != "horizon"]:
+    if not lineas and not [c for c in situaciones["claves"] if c not in ("horizon", "recent")]:
         lineas.append("- Ninguna restriccion reconocida en el texto: si no ves otra, RESTRICCIONES es SIN AVISO")
     if "horizon" in situaciones["claves"]:
         lineas.append(PISTA_HORIZON)
+    if "recent" in situaciones["claves"]:
+        lineas.append(pista_recent(situaciones.get("meses", "")))
     acto = situaciones.get("acto")
     if acto:
         linea = f"- Tipo de acto segun el shotlist: {DESCRIPTOR_TEXTO[acto['clase']]} (\"{acto['evidencia']}\")"
