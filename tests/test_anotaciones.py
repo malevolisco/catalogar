@@ -148,3 +148,34 @@ def test_la_alerta_del_script_no_borra_la_otra():
     ficha = {"texto": "SHOTLIST\n" + "Palabra larga de guion. " * 4000, "agencia": "REUTERS", "alerta": "ALERTA: otra"}
     alerta_script(ficha, max_paginas=1)
     assert ficha["alerta"].startswith("ALERTA: otra | ALERTA: Script cortado")
+
+
+def _reuters(headline, slug, texto="SHOWS: KYIV, UKRAINE (OCTOBER 15, 2026)\n1. X\nDONETSK (DECEMBER 1, 2026)\n2. Y\n"):
+    return {"agencia": "REUTERS", "headline": headline, "slug": slug, "texto": texto, "fecha": "20/12/2026"}
+
+
+def test_recent_de_reuters_resumen_con_los_meses():
+    from situaciones import meses_que_abarca
+    f = _reuters("Ukraine war", "UKRAINE-CRISIS/RECENT")
+    detectar(f)
+    assert "recent" in f["situaciones"]["claves"] and "RESUMEN OCTUBRE A DICIEMBRE 2026" in f["pistas"]
+    assert "SIN AVISO" in f["pistas"] and any("RECENT" in a for a in f["avisos"])
+    assert meses_que_abarca("A (NOVEMBER 3, 2026) B (4 January 2027)") == "NOVIEMBRE 2026 A ENERO 2027"
+    assert meses_que_abarca("A (OCT 3, 2026) B (OCTOBER 30, 2026)") == "OCTUBRE 2026"
+    assert meses_que_abarca("A (RECENT)") == ""
+
+
+def test_recent_solo_si_es_un_recent():
+    for headline, slug, agencia in (("Recent floods kill dozens", "INDIA-FLOODS/", "REUTERS"),
+                                     ("Ukraine war", "UKRAINE-CRISIS/RECENT", "AP")):
+        f = dict(_reuters(headline, slug), agencia=agencia)
+        detectar(f)
+        assert "recent" not in f["situaciones"]["claves"], (headline, agencia)
+    f = _reuters("Recent footage of Ebola outbreak", "HEALTH-EBOLA/")
+    detectar(f)
+    assert "recent" in f["situaciones"]["claves"]
+
+
+def test_recent_en_el_criterio():
+    for fichero in ("reglas_patrones.md", "reglas.md", "reglas_ligeras.md"):
+        assert "RESUMEN OCTUBRE A DICIEMBRE 2026" in (RAIZ / fichero).read_text(encoding="utf-8"), fichero
