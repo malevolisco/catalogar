@@ -354,9 +354,11 @@ def test_la_casilla_en_minuscula_va_con_los_localizadores(monkeypatch):
     monkeypatch.setattr(servidor.ESTADO, "lotes", [])
     monkeypatch.setattr(servidor.ESTADO, "guardar", lambda *a, **k: None)
     asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7612", "localizadores": True, "localizadores_minuscula": True})))
-    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7613", "localizadores_minuscula": True})))   # sin localizadores
-    marcas = {f["numero"]: bool(f.get("localizadores_minuscula")) for l in servidor.ESTADO.lotes for f in l["fichas"]}
-    assert marcas == {"7612": True, "7613": False}
+    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7613", "localizadores_minuscula": True})))   # solo esa
+    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7614", "localizadores": True})))
+    marcas = {f["numero"]: (bool(f.get("con_localizadores")), bool(f.get("localizadores_minuscula")))
+              for l in servidor.ESTADO.lotes for f in l["fichas"]}
+    assert marcas == {"7612": (True, True), "7613": (True, True), "7614": (True, False)}   # con números, ya los pide
     csv = ('Name,Catalogador,Comments,Created\n'
            '"0624 USA-X",,TRATAR AGENCIA CON LOCALIZADORES,06/10/2026 10:00\n'
            '"0625 USA-Y",,,06/10/2026 10:00\n').encode()

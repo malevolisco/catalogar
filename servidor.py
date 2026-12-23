@@ -1722,10 +1722,12 @@ async def subir_numeros(request: Request):
     if reparto:
         _comprobar_reparto(reparto)
     fichas = [ficha_vacia(n, "", n, f) for n, f in trabajos]
-    if _es_formal(datos.get("localizadores")):            # casilla «Con localizadores»
+    # casilla «Con localizadores»; con números, marcar solo «Localizadores en minúscula» también los pide
+    minuscula = _es_formal(datos.get("localizadores_minuscula"))
+    if _es_formal(datos.get("localizadores")) or minuscula:
         for f in fichas:
             f["con_localizadores"] = True
-            if _es_formal(datos.get("localizadores_minuscula")):       # casilla «En minúscula»
+            if minuscula:
                 f["localizadores_minuscula"] = True
     nombre = ", ".join(n for n, _ in trabajos[:3]) + (" ..." if len(trabajos) > 3 else "")
     lotes = crear_lotes("numeros", nombre, fichas, rehacer=_es_formal(datos.get("rehacer")),
