@@ -212,7 +212,7 @@ def _arrancar(w, ficha_extra, monkeypatch, sacar):
 def test_el_servidor_los_guarda_solo_si_la_lista_los_pide(worker, monkeypatch):  # noqa: F811
     w, _, _ = worker
     locs = [{"plano": "1", "texto": "KIEV. DOCE DE OCTUBRE DE 2026. VISTA AEREA."}]
-    ficha = _arrancar(w, {"con_localizadores": True}, monkeypatch, lambda datos, timeout=None: (locs, ["AVISO X"]))
+    ficha = _arrancar(w, {"con_localizadores": True}, monkeypatch, lambda datos, timeout=None, minuscula=False: (locs, ["AVISO X"]))
     assert ficha["estado"] == "hecha" and ficha["localizadores"] == locs
     assert ficha["localizadores_v"] == redactor.LOCALIZADORES_VERSION and "AVISO X" in ficha["avisos"]
 
@@ -220,7 +220,7 @@ def test_el_servidor_los_guarda_solo_si_la_lista_los_pide(worker, monkeypatch): 
 def test_sin_peticion_no_se_piden(worker, monkeypatch):  # noqa: F811
     w, _, _ = worker
     pedidos = []
-    ficha = _arrancar(w, {}, monkeypatch, lambda datos, timeout=None: pedidos.append(1) or ([], []))
+    ficha = _arrancar(w, {}, monkeypatch, lambda datos, timeout=None, minuscula=False: pedidos.append(1) or ([], []))
     assert ficha["estado"] == "hecha" and "localizadores" not in ficha and not pedidos
 
 
@@ -328,3 +328,64 @@ def test_la_casilla_esta_encima_de_rehacer():
     panel = (Path(__file__).resolve().parent.parent / "panel" / "index.html").read_text(encoding="utf-8")
     assert panel.index('id="con-locs"') < panel.index('id="rehacer"')
     assert 'localizadores: $("con-locs").checked' in panel and 'fd.append("localizadores"' in panel
+
+
+def test_en_minuscula_bien_escritos_con_tildes(monkeypatch):
+    respuesta = ("1-7|Estados Unidos|Grimes (Iowa)|Votantes y declaraciones de Troy Jackson, candidato, sobre el voto|\n"
+                 "11-12|Estados Unidos|Southfield (Míchigan)|Declaraciones de votantes que dicen que votan temprano|\n"
+                 "13-30|Estados Unidos|Southfield (Míchigan)|Periodistas y declaraciones de Anil Menon, astronauta|No usar en Rusia\n")
+    with mock.patch("redactor.llamar_modelo", return_value=respuesta) as llamada:
+        locs, _ = redactor.localizadores(DATOS, minuscula=True)
+    assert "FORMA EN MINUSCULA" in llamada.call_args[0][0]
+    assert locs[0]["texto"].startswith("Estados Unidos. Grimes (Iowa). 3 de noviembre de 2026. Votantes y")
+    assert locs[1]["texto"] == "Southfield (Míchigan). Declaraciones de votantes que dicen que votan temprano."
+    assert locs[2]["restriccion"] == "No usar en Rusia." and locs[-1]["texto"] == "Restricciones: No usar en Rusia."
+    with mock.patch("redactor.llamar_modelo", return_value=respuesta) as llamada:
+        locs, _ = redactor.localizadores(DATOS)                   # sin pedirlo, como siempre
+    assert "FORMA EN MINUSCULA" not in llamada.call_args[0][0]
+    assert locs[0]["texto"].startswith("ESTADOS UNIDOS. GRIMES (IOWA). 3 DE NOVIEMBRE DE 2026. VOTANTES Y")
+    assert redactor.fecha_en_letra("RECIENTE", True) == "Fecha reciente sin especificar"
+    assert redactor._componer_lineas([{"plano": "1", "pais": "", "ciudad": "Internet", "fecha": "",
+                                       "texto": "Vídeo", "restriccion": ""}], True)[-1]["texto"] == "Restricciones: Sin aviso."
+
+
+def test_la_casilla_en_minuscula_va_con_los_localizadores(monkeypatch):
+    import asyncio
+    monkeypatch.setattr(servidor.ESTADO, "lotes", [])
+    monkeypatch.setattr(servidor.ESTADO, "guardar", lambda *a, **k: None)
+    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7612", "localizadores": True, "localizadores_minuscula": True})))
+    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7613", "localizadores_minuscula": True})))   # solo esa
+    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7614", "localizadores": True})))
+    marcas = {f["numero"]: (bool(f.get("con_localizadores")), bool(f.get("localizadores_minuscula")))
+              for l in servidor.ESTADO.lotes for f in l["fichas"]}
+    assert marcas == {"7612": (True, True), "7613": (True, True), "7614": (True, False)}   # con números, ya los pide
+    csv = ('Name,Catalogador,Comments,Created\n'
+           '"0624 USA-X",,TRATAR AGENCIA CON LOCALIZADORES,06/10/2026 10:00\n'
+           '"0625 USA-Y",,,06/10/2026 10:00\n').encode()
+    servidor.ESTADO.lotes = []
+    asyncio.run(servidor.subir_lista(_Fichero("lista.csv", csv), reparto="", fecha="", formal="", rehacer="",
+                                     localizadores="", localizadores_minuscula="1"))
+    assert {f["numero"]: bool(f.get("localizadores_minuscula")) for f in servidor.ESTADO.lotes[0]["fichas"]} == \
+        {"0624": True, "0625": False}
+
+
+def test_una_hecha_en_mayusculas_no_se_copia_si_ahora_se_piden_en_minuscula(monkeypatch):
+    w = servidor.Worker()
+    hecha = {"numero": "0707", "estado": "hecha", "NAME": "N", "COMMENT": "C", "localizadores": [{"plano": "1", "texto": "X."}],
+             "localizadores_v": redactor.LOCALIZADORES_VERSION}
+    monkeypatch.setattr(servidor.ESTADO, "ya_hecha", lambda *a, **k: ({"creado": "06/11/2026"}, hecha))
+    monkeypatch.setattr(servidor.ESTADO, "guardar", lambda: None)
+    pedida = {"numero": "0707", "etiqueta": "0707", "con_localizadores": True, "localizadores_minuscula": True}
+    assert not w.volcar_hecha({"id": "L"}, dict(pedida))          # en mayusculas: se rehace en minuscula
+    hecha["localizadores_minuscula"] = True
+    ficha = dict(pedida)
+    assert w.volcar_hecha({"id": "L"}, ficha) and ficha["localizadores"] == hecha["localizadores"]
+    assert not w.volcar_hecha({"id": "L"}, {"numero": "0707", "etiqueta": "0707", "con_localizadores": True})
+
+
+def test_el_panel_tiene_la_casilla_en_minuscula():
+    from pathlib import Path
+    panel = (Path(__file__).resolve().parent.parent / "panel" / "index.html").read_text(encoding="utf-8")
+    assert panel.index('id="con-locs"') < panel.index('id="locs-minuscula"') < panel.index('id="rehacer"')
+    assert 'localizadores_minuscula: $("locs-minuscula").checked' in panel
+    assert 'fd.append("localizadores_minuscula"' in panel

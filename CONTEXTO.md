@@ -80,6 +80,9 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   RECENT de Reuters (21 dic, nota del equipo): RECENT en slug o "Recent footage..." -> situaciones "recent",
   meses_que_abarca() de las datelines -> pista "RESUMEN OCTUBRE A DICIEMBRE 2026"; criterio D4. Los de Ucrania y
   Oriente Medio no van a ARCA (se quedan en AP), pero se catalogan igual y sin aviso (Adrian).
+  Localizadores en minuscula (23 dic): casilla «Localizadores en minúscula» (locs-minuscula) -> ficha
+  localizadores_minuscula -> redactor.localizadores(minuscula=True): LOCALIZADORES_MINUSCULA al final del system,
+  sin normalizar(), fecha y pie en minuscula. Una hecha con la otra forma no se copia: se rehace.
 - Agilidad (9 oct): hilo "copias" (Worker._bucle_copias) copia cada segundo las pendientes que ya estan hechas, sin
   turno ni navegador ni modelo. Al borrar un lote, sus hechas van a cola/archivo_hechas.json (ESTADO.archivo,
   5000 fichas) y ya_hecha busca tambien ahi. Registro "hecha en X s (agencia A s, redaccion R s, ...)".
