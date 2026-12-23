@@ -890,12 +890,16 @@ class Worker(threading.Thread):
         entrar en la agencia y gastar una llamada al modelo. Devuelve True si se ha copiado."""
         origen, hecha = ESTADO.ya_hecha(ficha["numero"], ficha.get("fecha") or "", salvo_lote=lote["id"],
                                         creado=ficha.get("creado") or "")
-        if not hecha or (ficha.get("con_localizadores") and hecha.get("localizadores_v") != LOCALIZADORES_VERSION):
-            return False                         # la de antes no tiene estos localizadores (o son de antes): se rehace
+        if not hecha or (ficha.get("con_localizadores") and (
+                hecha.get("localizadores_v") != LOCALIZADORES_VERSION
+                or bool(hecha.get("localizadores_minuscula")) != bool(ficha.get("localizadores_minuscula")))):
+            return False                         # la de antes no tiene estos localizadores (o son de antes, o en
+                                                 # mayusculas y ahora se piden en minuscula, o al reves): se rehace
         with ESTADO.lock:
             for c in CAMPOS:
                 ficha[c] = hecha.get(c, "")
-            if hecha.get("localizadores_v") == LOCALIZADORES_VERSION:
+            if hecha.get("localizadores_v") == LOCALIZADORES_VERSION and \
+                    bool(hecha.get("localizadores_minuscula")) == bool(ficha.get("localizadores_minuscula")):
                 ficha["localizadores"] = list(hecha.get("localizadores") or [])
                 ficha["localizadores_v"] = LOCALIZADORES_VERSION
             ficha["normal"] = hecha.get("normal")
@@ -944,7 +948,8 @@ class Worker(threading.Thread):
         if ficha.get("con_localizadores"):
             # solo para el panel (pestaña Localizadores): ni correo, ni MediaCentral, ni fichas.csv
             try:
-                locs, avisos_locs = sacar_localizadores(datos, timeout=CFG["claude_timeout"])
+                locs, avisos_locs = sacar_localizadores(datos, timeout=CFG["claude_timeout"],
+                                                        minuscula=bool(ficha.get("localizadores_minuscula")))
                 avisos += avisos_locs                    # p. ej. los planos que el modelo no ha devuelto
             except Exception as e:
                 log(f"  {ficha['etiqueta']}: localizadores sin sacar ({type(e).__name__}: {str(e).splitlines()[0][:120]})")
@@ -1659,7 +1664,8 @@ def buscar_ficha(numero: str, fecha: str = "", lote: str = ""):
 
 @app.post("/api/lotes/lista")
 async def subir_lista(fichero: UploadFile = File(...), reparto: str = Form(""), fecha: str = Form(""),
-                      formal: str = Form(""), rehacer: str = Form(""), localizadores: str = Form("")):
+                      formal: str = Form(""), rehacer: str = Form(""), localizadores: str = Form(""),
+                      localizadores_minuscula: str = Form("")):
     """Lista de trabajo: el CSV o el Excel que se exporta de la busqueda de MediaCentral.
     Solo se saca de el que envios hay que hacer; las fichas se leen luego de la web de la agencia.
     Un Excel de fichas (columnas NAME y CONT) no va aqui: eso es python catalogar.py --excel."""
@@ -1687,6 +1693,8 @@ async def subir_lista(fichero: UploadFile = File(...), reparto: str = Form(""), 
         f["texto_csv_col"] = e.get("columna", "")
         # la casilla «Con localizadores» los pide para toda la lista; sin ella, las filas que los piden en Comments
         f["con_localizadores"] = bool(e.get("localizadores")) or _es_formal(localizadores)
+        if f["con_localizadores"] and _es_formal(localizadores_minuscula):     # casilla «En minúscula»
+            f["localizadores_minuscula"] = True
         fichas.append(f)
     nota = resumen_lista(envios, descartes) + ((". " + aviso) if aviso else "")
     lotes = crear_lotes("lista", nombre, fichas, nota=nota, rehacer=_es_formal(rehacer),
@@ -1717,6 +1725,8 @@ async def subir_numeros(request: Request):
     if _es_formal(datos.get("localizadores")):            # casilla «Con localizadores»
         for f in fichas:
             f["con_localizadores"] = True
+            if _es_formal(datos.get("localizadores_minuscula")):       # casilla «En minúscula»
+                f["localizadores_minuscula"] = True
     nombre = ", ".join(n for n, _ in trabajos[:3]) + (" ..." if len(trabajos) > 3 else "")
     lotes = crear_lotes("numeros", nombre, fichas, rehacer=_es_formal(datos.get("rehacer")),
                         reparto=reparto or "", formal=_es_formal(datos.get("formal")) if reparto else False)
