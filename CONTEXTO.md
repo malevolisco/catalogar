@@ -9,7 +9,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
 ## Como esta montada
 - `servidor.py`: servidor FastAPI + panel web (`panel/index.html`, diseño claro con pestañas Fichas / Reglas / Fichas aprobadas;
   el del repositorio era uno antiguo que hablaba con GitHub y se sustituyo el 4 oct) + un unico hilo de trabajo (cola en `cola/estado.json`).
-- Buzon IMAP/SMTP: recibe peticiones por correo y responde con las fichas (no incluye las de otros catalogadores).
+- Buzon IMAP/SMTP: recibe peticiones por correo y responde con las fichas a quien escribe; solo si escribe Adrian se
+  reparten por catalogador (las de otros catalogadores van a ellos).
 - `redactor.py`: redacta con `claude -p` (Claude Code) o con API key. Sesion: `claude_token` (de `claude setup-token`, un año)
   va como CLAUDE_CODE_OAUTH_TOKEN (y se quita ANTHROPIC_API_KEY del entorno); sin sesion, `api_reserva` redacta con la API
   si hay api_key, o la cola se pausa 10 min y reintenta sola, con un correo de aviso a correo_copia. Si el modelo no esta disponible
@@ -129,7 +130,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   _ficha_para_fuera (MediaCentral), ni fichas.csv. tests/test_localizadores.py.
 - Catalogador desconocido por correo (23 nov, «no lo dejes sin contestar»): buzon._de_adjunto llama a
   listas.leer_lista(..., desconocidos_al_remitente=True): la fila de un catalogador que no esta en "catalogadores" se
-  hace sin dueño (para "") y va en la respuesta al remitente; nota_adjuntos lo dice. Desde el panel, como antes
+  hace sin dueño (para "") y va en la respuesta al remitente; nota_adjuntos lo dice (solo si escribe Adrian:
+  a los demas no se les reparte ni se les habla de catalogadores). Desde el panel, como antes
   (se salta, «ya la tiene X»). La nube ya contestaba todo al remitente.
 - Varios hablan en el mismo acto (11 nov, «cortito y al pie», «se aplica a todo»): reglas_patrones.md (B, parrafo
   VARIOS HABLAN EN EL MISMO ACTO) y reglas_ligeras.md: una frase con el acto, los que hablan y los temas

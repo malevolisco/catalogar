@@ -356,13 +356,14 @@ Con `"correo_buzon_minutos": 2` en `config.json`, el servidor mira cada dos minu
 cuenta de catalogar. De cada correo nuevo saca los numeros de envio del asunto y del cuerpo (cualquier numero de
 4 o 7 cifras, o de formato EBU) y los de los adjuntos .csv, .txt o .xlsx, que se leen como listas de trabajo con
 `listas.py` y no como texto suelto: de cada fila se coge el numero que abre la columna Name, la columna Catalogador
-decide a quien se le mandan las fichas (3j) y de la columna Created se lee solo cuando entro el envio en MediaCentral,
+decide a quien se le mandan las fichas si la lista la mandas tu (3j) y de la columna Created se lee solo cuando entro el envio en MediaCentral,
 nunca numeros. Con eso cataloga un lote mas y responde al remitente con las fichas en las cuatro lineas de siempre,
 con el asunto original detras de la marca `[Catalogacion]`; la respuesta dice tambien cuantas filas se han quedado
-fuera y por que. El reparto va por la columna Catalogador, mande el correo quien lo mande: cada persona de la agenda
-recibe solo sus fichas, y al remitente le llegan las suyas y las que no tienen dueño, con una linea que dice cuantas
-son de otros catalogadores y que se les han mandado a ellos. Las tuyas (tu `id` de la agenda) no se mandan: se
-quedan en la pagina.
+fuera y por que. El reparto por la columna Catalogador solo se hace si la lista la mandas tu (desde `correo_copia`):
+cada persona de la agenda recibe solo sus fichas, y a ti te llegan las que no tienen dueño, con una linea que dice
+cuantas son de otros catalogadores y que se les han mandado a ellos; las tuyas (tu `id` de la agenda) no se mandan:
+se quedan en la pagina. Si la manda cualquier otra persona, no se reparte: se le contesta solo a ella, con todas las
+fichas de la lista.
 Si el correo traia lista pero no ha salido de ella ningun numero, se contesta explicandolo en vez de callar.
 Un numero con su fecha al lado (`0624 del 25/09/2026`) va con esa fecha; si el correo trae una sola fecha suelta
 (DD/MM/AAAA), se aplica a los numeros que no traigan la suya. Solo se lee el mensaje: lo que va debajo de la
