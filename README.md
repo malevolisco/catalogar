@@ -356,7 +356,7 @@ Con `"correo_buzon_minutos": 2` en `config.json`, el servidor mira cada dos minu
 cuenta de catalogar. De cada correo nuevo saca los numeros de envio del asunto y del cuerpo (cualquier numero de
 4 o 7 cifras, o de formato EBU) y los de los adjuntos .csv, .txt o .xlsx, que se leen como listas de trabajo con
 `listas.py` y no como texto suelto: de cada fila se coge el numero que abre la columna Name, la columna Catalogador
-decide a quien se le mandan las fichas si la lista la mandas tu (3j) y de la columna Created se lee solo cuando entro el envio en MediaCentral,
+decide a quien se le mandan las fichas si la lista la mandas tu o Silvia (3j) y de la columna Created se lee solo cuando entro el envio en MediaCentral,
 nunca numeros. Con eso cataloga un lote mas y responde al remitente con las fichas en las cuatro lineas de siempre,
 con el asunto original detras de la marca `[Catalogacion]`; la respuesta dice tambien cuantas filas se han quedado
 fuera y por que. El reparto por la columna Catalogador solo se hace si la lista la mandas tu (desde `correo_copia`)

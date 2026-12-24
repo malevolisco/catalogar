@@ -22,7 +22,6 @@ import secrets
 import argparse
 import threading
 import traceback
-import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -340,18 +339,14 @@ def reparte_por_catalogador(peticion):
         return True
     if not de:
         return False
-    quienes = {_sin_tildes(n) for n in (CFG.get("correo_reparten") or [])}
+    quienes = {" ".join(_norm(n).split()) for n in (CFG.get("correo_reparten") or [])}
     for nombre, direccion in (CFG.get("documentalistas") or {}).items():
-        palabras = _sin_tildes(nombre).split()
+        palabras = _norm(nombre).split()
         if str(direccion or "").strip().lower() == de and palabras and (
                 " ".join(palabras) in quienes or palabras[0] in quienes):
             return True
     return False
 
-
-def _sin_tildes(texto):
-    t = unicodedata.normalize("NFKD", str(texto or ""))
-    return " ".join("".join(c for c in t if not unicodedata.combining(c)).upper().split())
 
 
 def ficha_vacia(etiqueta, headline="", numero="", fecha="", creado=""):
