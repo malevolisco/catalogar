@@ -7,8 +7,8 @@ de remitentes permitidos, saca los numeros de envio del asunto, del cuerpo y de 
 (.csv, .txt, .xlsx), y devuelve una lista de peticiones. Quien las cataloga y responde es el servidor.
 
 Los adjuntos no se barren como texto suelto: se leen como tabla con listas.py, que coge el numero
-del principio de la columna Name (una fila con catalogador conocido va a su dueño; con uno que no se conoce, a quien
-manda el correo) y no mira la columna de fecha. Rastrear el fichero entero buscando cuatro cifras dejaria doce veces
+del principio de la columna Name y no mira la columna de fecha. Si la lista la manda Adrian, una fila con
+catalogador conocido va a su dueño y con uno que no se conoce, a el; si la manda otro, todas van a quien la manda. Rastrear el fichero entero buscando cuatro cifras dejaria doce veces
 el 2026 de Created.
 
 Permitidos: cualquier direccion de los dominios de "correo_dominios" (por defecto rtve.es y sus subdominios),
@@ -348,9 +348,10 @@ def leer(cfg, marcar_leidos=True):
     return peticiones, rechazados, errores
 
 
-def nota_adjuntos(peticion):
+def nota_adjuntos(peticion, reparto=True):
     """Una o dos frases sobre los ficheros que venian en el correo, para meterlas en la respuesta.
-    Cadena vacia si el correo no traia ninguna lista."""
+    Cadena vacia si el correo no traia ninguna lista. reparto: las fichas van a los catalogadores de la lista (solo
+    cuando la manda Adrian); si no, todas van a quien la manda y no se habla de catalogadores."""
     lineas = []
     for a in peticion.get("adjuntos") or []:
         if a["error"]:
@@ -370,7 +371,7 @@ def nota_adjuntos(peticion):
         if detalle:
             texto += " (fuera: " + ", ".join(detalle) + ")"
         desconocidos = [e["catalogador_desconocido"] for e in a.get("envios") or [] if e.get("catalogador_desconocido")]
-        if desconocidos:
+        if desconocidos and reparto:
             quienes = ", ".join(dict.fromkeys(desconocidos))
             texto += (f". {len(desconocidos)} de catalogador{'es' if len(set(desconocidos)) > 1 else ''} que no esta"
                       f"{'n' if len(set(desconocidos)) > 1 else ''} en la agenda ({quienes}): se incluyen en esta respuesta")

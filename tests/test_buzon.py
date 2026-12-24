@@ -92,3 +92,24 @@ def test_el_adjunto_del_correo_usa_los_desconocidos_al_remitente(monkeypatch):
     parte = next(p for p in msg.iter_attachments())
     adjunto = buzon._de_adjunto(parte)
     assert adjunto["numeros"] == ["0624", "0625", "0626"] and adjunto["error"] == ""
+
+
+def test_por_correo_solo_se_reparte_por_catalogador_si_lo_manda_adrian(monkeypatch):
+    import servidor
+    monkeypatch.setitem(servidor.CFG, "correo_copia", "adrian@rtve.es")
+    assert servidor.reparte_por_catalogador({"de": "Adrian@RTVE.es"})
+    for de in ("silvia@rtve.es", "", None):
+        assert not servidor.reparte_por_catalogador({"de": de})
+    monkeypatch.setitem(servidor.CFG, "correo_copia", "")
+    assert not servidor.reparte_por_catalogador({"de": "adrian@rtve.es"})     # sin direccion propia, nadie reparte
+    envios = [{"numero": "0624", "para": "", "catalogador_desconocido": "I99999"}, {"numero": "0625", "para": "javier"}]
+    peticion = {"adjuntos": [{"nombre": "lista.csv", "numeros": ["0624", "0625"], "envios": envios, "descartes": [],
+                              "aviso": "", "error": ""}]}
+    assert "catalogador" in buzon.nota_adjuntos(peticion)
+    assert buzon.nota_adjuntos(peticion, reparto=False) == "lista.csv: 2 envio(s)"     # todo va a quien lo manda
+
+
+def test_el_servidor_no_reparte_si_no_lo_manda_adrian():
+    from pathlib import Path
+    fuente = (Path(__file__).resolve().parent.parent / "servidor.py").read_text(encoding="utf-8")
+    assert 'if e.get("para") and reparto:' in fuente and "reparto = reparte_por_catalogador(p)" in fuente
