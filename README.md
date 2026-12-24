@@ -356,10 +356,11 @@ Con `"correo_buzon_minutos": 2` en `config.json`, el servidor mira cada dos minu
 cuenta de catalogar. De cada correo nuevo saca los numeros de envio del asunto y del cuerpo (cualquier numero de
 4 o 7 cifras, o de formato EBU) y los de los adjuntos .csv, .txt o .xlsx, que se leen como listas de trabajo con
 `listas.py` y no como texto suelto: de cada fila se coge el numero que abre la columna Name, la columna Catalogador
-decide a quien se le mandan las fichas si la lista la mandas tu (3j) y de la columna Created se lee solo cuando entro el envio en MediaCentral,
+decide a quien se le mandan las fichas si la lista la mandas tu o Silvia (3j) y de la columna Created se lee solo cuando entro el envio en MediaCentral,
 nunca numeros. Con eso cataloga un lote mas y responde al remitente con las fichas en las cuatro lineas de siempre,
 con el asunto original detras de la marca `[Catalogacion]`; la respuesta dice tambien cuantas filas se han quedado
-fuera y por que. El reparto por la columna Catalogador solo se hace si la lista la mandas tu (desde `correo_copia`):
+fuera y por que. El reparto por la columna Catalogador solo se hace si la lista la mandas tu (desde `correo_copia`)
+o alguien de `correo_reparten` (por defecto `["Silvia"]`, por su nombre en la agenda):
 cada persona de la agenda recibe solo sus fichas, y a ti te llegan en la respuesta las tuyas y las que no tienen
 dueño, con una linea que dice cuantas son de otros catalogadores y que se les han mandado a ellos. Si la manda
 cualquier otra persona, no se reparte: se le contesta solo a ella, con todas las fichas de la lista.
@@ -398,7 +399,7 @@ que hacer, y la ficha se sigue leyendo de la web de la agencia.
   la entrada cuyo correo es `correo_copia`) se hacen y se quedan en la pagina; las de alguien mas de la agenda se
   hacen tambien y, al acabar el lote, cada uno recibe por correo solo sus fichas (en la pagina llevan la marca
   `para Javier`, y el reparto escrito a mano no las vuelve a mandar). Por correo, este reparto solo se hace si la
-  lista la mandas tu (3i); si la manda otra persona, todas van en la respuesta a ella. Desde la pagina, las filas de
+  lista la mandas tu o Silvia (3i); si la manda otra persona, todas van en la respuesta a ella. Desde la pagina, las filas de
   un usuario que no tiene entrada en la agenda se saltan y el panel dice que identificador falta para que lo añadas;
   por correo se hacen y van a quien manda la lista.
 - En la columna **Created** nunca se buscan numeros (su 2026 no es un envio de Reuters), pero si se lee cuando

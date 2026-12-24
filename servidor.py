@@ -329,10 +329,23 @@ WORKER = None          # el hilo de trabajo; se crea mas abajo, cuando existe la
 
 
 def reparte_por_catalogador(peticion):
-    """Por correo, cada ficha va al catalogador de su fila solo si la lista la manda Adrian (correo_copia); a
-    cualquier otro se le contesta con todas, sin repartir (Adrian, 24 dic: «quitame para todos EXCEPTO PARA MI, lo de
-    que identifique el catalogador para mandarlo automaticamente... responde solo a quien te envie el mail»)."""
-    return es_para_mi(CFG, (peticion or {}).get("de") or "")
+    """Por correo, cada ficha va al catalogador de su fila solo si la lista la manda Adrian (correo_copia) o alguien
+    de "correo_reparten" (por defecto Silvia: su nombre en la agenda, o la primera palabra de el); a cualquier otro se
+    le contesta con todas, sin repartir (Adrian, 24 dic: «quitame para todos EXCEPTO PARA MI, lo de que identifique el
+    catalogador para mandarlo automaticamente... responde solo a quien te envie el mail» y «A SILVIA TAMBIEN
+    DEJASELO»)."""
+    de = ((peticion or {}).get("de") or "").strip().lower()
+    if es_para_mi(CFG, de):
+        return True
+    if not de:
+        return False
+    quienes = {" ".join(_norm(n).split()) for n in (CFG.get("correo_reparten") or [])}
+    for nombre, direccion in (CFG.get("documentalistas") or {}).items():
+        palabras = _norm(nombre).split()
+        if str(direccion or "").strip().lower() == de and palabras and (
+                " ".join(palabras) in quienes or palabras[0] in quienes):
+            return True
+    return False
 
 
 def ficha_vacia(etiqueta, headline="", numero="", fecha="", creado=""):

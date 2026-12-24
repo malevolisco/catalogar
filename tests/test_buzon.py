@@ -113,3 +113,18 @@ def test_el_servidor_no_reparte_si_no_lo_manda_adrian():
     from pathlib import Path
     fuente = (Path(__file__).resolve().parent.parent / "servidor.py").read_text(encoding="utf-8")
     assert 'if e.get("para") and reparto:' in fuente and "reparto = reparte_por_catalogador(p)" in fuente
+
+
+def test_silvia_tambien_reparte_por_catalogador(monkeypatch):
+    import servidor
+    monkeypatch.setitem(servidor.CFG, "correo_copia", "adrian@rtve.es")
+    monkeypatch.setitem(servidor.CFG, "documentalistas", {"Silvia García": "silvia@rtve.es", "Javier": "javier@rtve.es"})
+    monkeypatch.setitem(servidor.CFG, "correo_reparten", ["Silvia"])
+    assert servidor.reparte_por_catalogador({"de": "Silvia@rtve.es"})
+    assert servidor.reparte_por_catalogador({"de": "adrian@rtve.es"})
+    for de in ("javier@rtve.es", "otra@rtve.es", "silvia@otra.es", ""):
+        assert not servidor.reparte_por_catalogador({"de": de}), de
+    monkeypatch.setitem(servidor.CFG, "correo_reparten", [])
+    assert not servidor.reparte_por_catalogador({"de": "silvia@rtve.es"})
+    import config
+    assert config.DEFAULTS["correo_reparten"] == ["Silvia"]

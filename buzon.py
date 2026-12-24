@@ -351,7 +351,8 @@ def leer(cfg, marcar_leidos=True):
 def nota_adjuntos(peticion, reparto=True):
     """Una o dos frases sobre los ficheros que venian en el correo, para meterlas en la respuesta.
     Cadena vacia si el correo no traia ninguna lista. reparto: las fichas van a los catalogadores de la lista (solo
-    cuando la manda Adrian); si no, todas van a quien la manda y no se habla de catalogadores."""
+    cuando la manda Adrian o alguien de "correo_reparten", como Silvia); si no, todas van a quien la manda y no se
+    habla de catalogadores."""
     lineas = []
     for a in peticion.get("adjuntos") or []:
         if a["error"]:
