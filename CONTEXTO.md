@@ -83,6 +83,9 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   Localizadores en minuscula (23 dic): casilla «Localizadores en minúscula» (locs-minuscula) -> ficha
   localizadores_minuscula -> redactor.localizadores(minuscula=True): LOCALIZADORES_MINUSCULA al final del system,
   sin normalizar(), fecha y pie en minuscula. Una hecha con la otra forma no se copia: se rehace.
+  Buzon (24 dic, Adrian: "quitame para todos EXCEPTO PARA MI, lo de que identifique el catalogador... responde
+  solo a quien te envie el mail"): reparte_por_catalogador(p) = es_para_mi(remitente); si no es Adrian, ninguna
+  ficha lleva "para" y todo va en la respuesta al remitente. La nube ya contestaba solo al remitente.
 - Agilidad (9 oct): hilo "copias" (Worker._bucle_copias) copia cada segundo las pendientes que ya estan hechas, sin
   turno ni navegador ni modelo. Al borrar un lote, sus hechas van a cola/archivo_hechas.json (ESTADO.archivo,
   5000 fichas) y ya_hecha busca tambien ahi. Registro "hecha en X s (agencia A s, redaccion R s, ...)".

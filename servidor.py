@@ -328,6 +328,13 @@ ESTADO = Estado()
 WORKER = None          # el hilo de trabajo; se crea mas abajo, cuando existe la clase
 
 
+def reparte_por_catalogador(peticion):
+    """Por correo, cada ficha va al catalogador de su fila solo si la lista la manda Adrian (correo_copia); a
+    cualquier otro se le contesta con todas, sin repartir (Adrian, 24 dic: «quitame para todos EXCEPTO PARA MI, lo de
+    que identifique el catalogador para mandarlo automaticamente... responde solo a quien te envie el mail»)."""
+    return es_para_mi(CFG, (peticion or {}).get("de") or "")
+
+
 def ficha_vacia(etiqueta, headline="", numero="", fecha="", creado=""):
     return {"id": secrets.token_hex(4), "etiqueta": etiqueta, "headline": headline,
             "numero": numero, "fecha": fecha, "creado": creado, "fila": None, "estado": "pendiente",
@@ -1367,7 +1374,8 @@ class Buzon(threading.Thread):
                 for e in errores:
                     log(f"Buzon: correo que no se ha podido leer, {e} (se deja como leido)")
                 for p in peticiones:
-                    nota = nota_adjuntos(p)
+                    reparto = reparte_por_catalogador(p)
+                    nota = nota_adjuntos(p, reparto)
                     if not p["numeros"]:
                         # el correo traia lista pero no ha salido ningun numero de ella: se contesta
                         # diciendo por que y no se encola nada, para no dejarlo esperando una respuesta
@@ -1383,7 +1391,7 @@ class Buzon(threading.Thread):
                             if e.get("texto") and e["numero"] not in textos:
                                 textos[e["numero"]] = e["texto"]
                                 columnas[e["numero"]] = e.get("columna", "")
-                            if e.get("para"):
+                            if e.get("para") and reparto:
                                 destinos.setdefault(e["numero"], e["para"])
                             if e.get("creado"):
                                 creados.setdefault(e["numero"], e["creado"])
