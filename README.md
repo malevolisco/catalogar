@@ -360,10 +360,9 @@ decide a quien se le mandan las fichas si la lista la mandas tu (3j) y de la col
 nunca numeros. Con eso cataloga un lote mas y responde al remitente con las fichas en las cuatro lineas de siempre,
 con el asunto original detras de la marca `[Catalogacion]`; la respuesta dice tambien cuantas filas se han quedado
 fuera y por que. El reparto por la columna Catalogador solo se hace si la lista la mandas tu (desde `correo_copia`):
-cada persona de la agenda recibe solo sus fichas, y a ti te llegan las que no tienen dueño, con una linea que dice
-cuantas son de otros catalogadores y que se les han mandado a ellos; las tuyas (tu `id` de la agenda) no se mandan:
-se quedan en la pagina. Si la manda cualquier otra persona, no se reparte: se le contesta solo a ella, con todas las
-fichas de la lista.
+cada persona de la agenda recibe solo sus fichas, y a ti te llegan en la respuesta las tuyas y las que no tienen
+dueño, con una linea que dice cuantas son de otros catalogadores y que se les han mandado a ellos. Si la manda
+cualquier otra persona, no se reparte: se le contesta solo a ella, con todas las fichas de la lista.
 Si el correo traia lista pero no ha salido de ella ningun numero, se contesta explicandolo en vez de callar.
 Un numero con su fecha al lado (`0624 del 25/09/2026`) va con esa fecha; si el correo trae una sola fecha suelta
 (DD/MM/AAAA), se aplica a los numeros que no traigan la suya. Solo se lee el mensaje: lo que va debajo de la
@@ -398,8 +397,10 @@ que hacer, y la ficha se sigue leyendo de la web de la agencia.
   (3h) traduce ese usuario de MediaCentral a alguien con correo. Las filas sin catalogador y las tuyas (el `id` de
   la entrada cuyo correo es `correo_copia`) se hacen y se quedan en la pagina; las de alguien mas de la agenda se
   hacen tambien y, al acabar el lote, cada uno recibe por correo solo sus fichas (en la pagina llevan la marca
-  `para Javier`, y el reparto escrito a mano no las vuelve a mandar). Las filas de un usuario que no tiene entrada
-  en la agenda se saltan, y el panel o la respuesta del buzon dicen que identificador falta para que lo añadas.
+  `para Javier`, y el reparto escrito a mano no las vuelve a mandar). Por correo, este reparto solo se hace si la
+  lista la mandas tu (3i); si la manda otra persona, todas van en la respuesta a ella. Desde la pagina, las filas de
+  un usuario que no tiene entrada en la agenda se saltan y el panel dice que identificador falta para que lo añadas;
+  por correo se hacen y van a quien manda la lista.
 - En la columna **Created** nunca se buscan numeros (su 2026 no es un envio de Reuters), pero si se lee cuando
   entro cada envio en MediaCentral. Los numeros de Reuters se repiten cada pocos dias, y en la agencia suele haber
   varios envios con el mismo numero: sin mas datos se cogia el mas reciente, que a menudo no era el de la lista.
