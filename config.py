@@ -69,6 +69,8 @@ DEFAULTS = {
     "documentalistas": {},      # agenda: nombre -> correo, o nombre -> {correo, id, formal, presentacion}
     "catalogadores": {},        # usuario de MediaCentral -> persona: {"I23785": "yo", "I24082": "javier"}
     "correo_formal": [],        # nombres o direcciones que reciben siempre en formal
+    "correo_reparten": ["Silvia"],   # ademas de correo_copia, de la agenda: si mandan una lista por correo, se reparte
+                                     # por catalogador (los demas reciben todas las fichas en la respuesta)
     "correo_presentacion_personas": {},   # nombre -> "normalizado" | "mayusculas" (y siempre PERSONAS_NORMALIZADO)
     "reglas": "reglas_patrones.md",      # o "reglas_ligeras.md" (misma criterio, mitad de tamano)
     "espera_login": 60,        # segundos para iniciar sesion a mano antes de rendirse (0 = no esperar)

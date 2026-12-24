@@ -9,7 +9,7 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
 ## Como esta montada
 - `servidor.py`: servidor FastAPI + panel web (`panel/index.html`, diseño claro con pestañas Fichas / Reglas / Fichas aprobadas;
   el del repositorio era uno antiguo que hablaba con GitHub y se sustituyo el 4 oct) + un unico hilo de trabajo (cola en `cola/estado.json`).
-- Buzon IMAP/SMTP: recibe peticiones por correo y responde con las fichas a quien escribe; solo si escribe Adrian se
+- Buzon IMAP/SMTP: recibe peticiones por correo y responde con las fichas a quien escribe; solo si escribe Adrian o Silvia se
   reparten por catalogador (las de otros catalogadores van a ellos).
 - `redactor.py`: redacta con `claude -p` (Claude Code) o con API key. Sesion: `claude_token` (de `claude setup-token`, un año)
   va como CLAUDE_CODE_OAUTH_TOKEN (y se quita ANTHROPIC_API_KEY del entorno); sin sesion, `api_reserva` redacta con la API
@@ -85,7 +85,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   localizadores_minuscula -> redactor.localizadores(minuscula=True): LOCALIZADORES_MINUSCULA al final del system,
   sin normalizar(), fecha y pie en minuscula. Una hecha con la otra forma no se copia: se rehace.
   Buzon (24 dic, Adrian: "quitame para todos EXCEPTO PARA MI, lo de que identifique el catalogador... responde
-  solo a quien te envie el mail"): reparte_por_catalogador(p) = es_para_mi(remitente); si no es Adrian, ninguna
+  solo a quien te envie el mail"; "A SILVIA TAMBIEN DEJASELO"): reparte_por_catalogador(p) = es_para_mi(remitente) o
+  agenda en correo_reparten (defecto ["Silvia"], por nombre o primera palabra); si no, ninguna
   ficha lleva "para" y todo va en la respuesta al remitente. La nube ya contestaba solo al remitente.
 - Agilidad (9 oct): hilo "copias" (Worker._bucle_copias) copia cada segundo las pendientes que ya estan hechas, sin
   turno ni navegador ni modelo. Al borrar un lote, sus hechas van a cola/archivo_hechas.json (ESTADO.archivo,
