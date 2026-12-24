@@ -348,7 +348,6 @@ def reparte_por_catalogador(peticion):
     return False
 
 
-
 def ficha_vacia(etiqueta, headline="", numero="", fecha="", creado=""):
     return {"id": secrets.token_hex(4), "etiqueta": etiqueta, "headline": headline,
             "numero": numero, "fecha": fecha, "creado": creado, "fila": None, "estado": "pendiente",

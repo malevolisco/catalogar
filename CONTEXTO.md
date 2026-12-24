@@ -131,8 +131,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   _ficha_para_fuera (MediaCentral), ni fichas.csv. tests/test_localizadores.py.
 - Catalogador desconocido por correo (23 nov, «no lo dejes sin contestar»): buzon._de_adjunto llama a
   listas.leer_lista(..., desconocidos_al_remitente=True): la fila de un catalogador que no esta en "catalogadores" se
-  hace sin dueño (para "") y va en la respuesta al remitente; nota_adjuntos lo dice (solo si escribe Adrian:
-  a los demas no se les reparte ni se les habla de catalogadores). Desde el panel, como antes
+  hace sin dueño (para "") y va en la respuesta al remitente; nota_adjuntos lo dice (solo si escribe Adrian o
+  alguien de correo_reparten, Silvia: a los demas no se les reparte ni se les habla de catalogadores). Desde el panel, como antes
   (se salta, «ya la tiene X»). La nube ya contestaba todo al remitente.
 - Varios hablan en el mismo acto (11 nov, «cortito y al pie», «se aplica a todo»): reglas_patrones.md (B, parrafo
   VARIOS HABLAN EN EL MISMO ACTO) y reglas_ligeras.md: una frase con el acto, los que hablan y los temas
