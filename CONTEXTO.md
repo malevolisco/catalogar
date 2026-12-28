@@ -88,6 +88,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   solo a quien te envie el mail"; "A SILVIA TAMBIEN DEJASELO"): reparte_por_catalogador(p) = es_para_mi(remitente) o
   agenda en correo_reparten (defecto ["Silvia"], por nombre o primera palabra); si no, ninguna
   ficha lleva "para" y todo va en la respuesta al remitente. La nube ya contestaba solo al remitente.
+  Timbre al minuto (28 dic, «que revise cada minuto»): nube.ESPERA_RASPBERRY 45 y el timbre a los 45+15 s sin leer
+  (antes 90 y 90+30). Hay que volver a pegar nube_timbre.gs en Apps Script.
 - Agilidad (9 oct): hilo "copias" (Worker._bucle_copias) copia cada segundo las pendientes que ya estan hechas, sin
   turno ni navegador ni modelo. Al borrar un lote, sus hechas van a cola/archivo_hechas.json (ESTADO.archivo,
   5000 fichas) y ya_hecha busca tambien ahi. Registro "hecha en X s (agencia A s, redaccion R s, ...)".
