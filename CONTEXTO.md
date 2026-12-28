@@ -88,6 +88,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   solo a quien te envie el mail"; "A SILVIA TAMBIEN DEJASELO"): reparte_por_catalogador(p) = es_para_mi(remitente) o
   agenda en correo_reparten (defecto ["Silvia"], por nombre o primera palabra); si no, ninguna
   ficha lleva "para" y todo va en la respuesta al remitente. La nube ya contestaba solo al remitente.
+  Timbre al minuto (28 dic, «que revise cada minuto»): nube.ESPERA_RASPBERRY 45 y el timbre a los 45+15 s sin leer
+  (antes 90 y 90+30). Hay que volver a pegar nube_timbre.gs en Apps Script.
 - Agilidad (9 oct): hilo "copias" (Worker._bucle_copias) copia cada segundo las pendientes que ya estan hechas, sin
   turno ni navegador ni modelo. Al borrar un lote, sus hechas van a cola/archivo_hechas.json (ESTADO.archivo,
   5000 fichas) y ya_hecha busca tambien ahi. Registro "hecha en X s (agencia A s, redaccion R s, ...)".
@@ -173,11 +175,11 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   URL, y si ninguna, como antes con linea y copia debug/<n>_fotospagina.*. AP: solo "lib-video-detail img".
   tests/test_fotogramas.py.
 - Nube de respaldo (28 oct): nube.pendientes coge, ademas de los +csv, los correos a la direccion normal
-  UNSEEN, sin CatalogarRechazado ni CatalogatorNubeNoRespaldo, de entre ESPERA_RASPBERRY (90 s desde el 10 nov; antes 15 min) y
+  UNSEEN, sin CatalogarRechazado ni CatalogatorNubeNoRespaldo, de entre ESPERA_RASPBERRY (45 s desde el 28 dic; 90 s desde el 10 nov; antes 15 min) y
   RESPALDO_HORAS (24 h) por INTERNALDATE. atender(respaldo=True): si es peticion de alguien permitido con alguna
   fila con texto (Cont./Comments), marca \Seen + CatalogatorNubeRespaldo ANTES de redactar (la Raspberry busca
   UNSEEN: no contesta dos veces) y contesta igual que un +csv; si no, NoRespaldo y sin leer para la Raspberry.
-  El timbre suena tambien por correos con adjunto sin leer a los 2 min (ULTIMO_RESPALDO; hay que volver a pegarlo).
+  El timbre suena tambien por correos con adjunto sin leer al minuto (ULTIMO_RESPALDO; hay que volver a pegarlo).
   Requiere la Raspberry con correo_buzon_minutos = 1 (marca leido en la misma vuelta): Adrian pidio «al minuto». Mismos correos;
   solo el aviso de fallo tras dos intentos dice "mas tarde" en vez de "sin el +csv".
 - Columna Cont. (27 oct): en las listas de MediaCentral (listas.leer_lista, Raspberry) y en la nube

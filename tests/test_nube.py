@@ -238,7 +238,7 @@ def test_pendientes_coge_los_csv_y_de_respaldo_solo_lo_que_la_raspberry_no_ha_le
         b"1": (csv, ahora - 60, set()),                                   # +csv: siempre
         b"2": (normal, ahora - 20 * 60, set()),                           # sin leer a los 20 min: respaldo
         b"3": (normal, ahora - 30, set()),                                # 30 s: aun le toca a la Raspberry
-        b"10": (normal, ahora - 2 * 60, set()),                           # 2 min sin leer: la Raspberry no esta
+        b"10": (normal, ahora - 60, set()),                               # 1 min sin leer: la Raspberry no esta
         b"4": (normal, ahora - 20 * 60, {"\\Seen"}),                     # leido: la Raspberry esta
         b"5": (normal, ahora - 30 * 3600, set()),                         # mas de un dia: olvidado
         b"6": (normal, ahora - 20 * 60, {buzon.MARCA_RECHAZADO}),         # remitente rechazado
@@ -328,3 +328,15 @@ def test_a_adrian_la_nube_le_contesta_con_los_localizadores_de_las_filas_que_los
         cuerpo = enviar.call_args.args[3]
         assert sacar.call_count == (1 if le_llegan else 0), de          # solo la fila que los pide
         assert ("LOCALIZADORES:\n\nFRANCIA. PARIS." in cuerpo) == le_llegan, de
+
+
+def test_el_timbre_salta_al_minuto_como_la_nube():
+    """Adrian, 28 dic: «que revise cada minuto». El timbre avisa a los ESPERA + 15 s y la nube espera ESPERA: los dos
+    en el minuto, y el timbre nunca antes que la nube (si no, la despertaria para nada)."""
+    import re
+    from pathlib import Path
+    timbre = (Path(__file__).resolve().parent.parent / "nube_timbre.gs").read_text(encoding="utf-8")
+    espera = int(re.search(r"const ESPERA_RASPBERRY = (\d+);", timbre).group(1))
+    margen = int(re.search(r"ahora - hora >= ESPERA_RASPBERRY \+ (\d+)", timbre).group(1))
+    assert espera == nube.ESPERA_RASPBERRY and espera + margen <= 60
+    assert "everyMinutes(1)" in timbre
