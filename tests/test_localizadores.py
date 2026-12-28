@@ -245,6 +245,20 @@ def test_no_van_ni_al_correo_ni_a_mediacentral():
     assert "LOCALIZADOR SECRETO" not in correo.cuerpo_fichas_html([ficha])
 
 
+def test_en_el_correo_solo_para_adrian():
+    """Adrian, 28 dic: «si el correo lo mando yo... me conteste con locators... solo yo»: van con los AVISOS, que solo
+    lleva lo que se le manda a el (con_avisos), en texto y en HTML, numerados y con el pie."""
+    ficha = {"numero": "0707", "ENVIO": "0707", "NAME": "UCRANIA ATAQUE KIEV", "COMMENT": "KIEV. DAÑOS.",
+             "RESTRICCIONES": "SIN AVISO", "localizadores": [
+                 {"plano": "1", "texto": "UCRANIA. KIEV. DAÑOS."}, {"plano": "2", "texto": "DECLARACIONES DE X."},
+                 {"plano": "", "pie": True, "texto": "RESTRICCIONES: SIN AVISO."}]}
+    texto = correo.cuerpo_fichas([ficha], con_avisos=True)
+    assert "LOCALIZADORES:\n1. UCRANIA. KIEV. DAÑOS.\n2. DECLARACIONES DE X.\nRESTRICCIONES: SIN AVISO." in texto
+    html = correo.cuerpo_fichas_html([ficha], con_avisos=True)
+    assert "LOCALIZADORES" in html and "1. UCRANIA. KIEV. DAÑOS.\n2. DECLARACIONES DE X." in html and "pre-wrap" in html
+    assert "LOCALIZADORES" not in correo.cuerpo_fichas([dict(ficha, localizadores=[])], con_avisos=True)
+
+
 def test_el_panel_tiene_la_seccion_y_el_enlace():
     from pathlib import Path
     panel = (Path(__file__).resolve().parent.parent / "panel" / "index.html").read_text(encoding="utf-8")

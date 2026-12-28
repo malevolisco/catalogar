@@ -150,7 +150,7 @@ def test_respaldo_coge_el_correo_de_la_raspberry_y_lo_marca_leido_antes_de_redac
     cfg = {"correo_usuario": "catalogator@gmail.com", "correo_dominios": ["rtve.es"]}
     marcas_al_redactar = []
 
-    def redactar_todas(fichas):
+    def redactar_todas(fichas, con_locs=False):
         marcas_al_redactar.append(set(m.marcas))
         return [], []
 
@@ -297,3 +297,34 @@ def test_publicar_a_mano_solo_desde_main_y_sin_ordenes_en_la_version():
             # dentro de una orden, una version con comillas o ; ejecutaria lo que trajera
             assert linea.strip().startswith(("VERSION", "tag_name:", "name:")), linea
     assert '=~ ^v[0-9]{4}' in flujo
+
+
+def _correo_con_locs(de):
+    msg = EmailMessage()
+    msg["From"] = de
+    msg["To"] = "catalogator+csv@gmail.com"
+    msg["Subject"] = "Lista de hoy"
+    msg["Message-ID"] = "<loc@rtve.es>"
+    msg.set_content("Os mando la lista.")
+    csv = ('Name,Comments,Cont.\n'
+           f'"0707 FRANCE-PROTEST/BLOCKADE-MORNING: Police push back",TRATAR AGENCIA CON LOCALIZADORES,"{SCRIPT}"\n'
+           f'"0708 FRANCE-X: Y",TRATAR AGENCIAS,"{SCRIPT}"\n')
+    msg.add_attachment(csv.encode("utf-8"), maintype="text", subtype="csv", filename="Search Results.csv")
+    return email.message_from_bytes(msg.as_bytes(), policy=email.policy.default)
+
+
+def test_a_adrian_la_nube_le_contesta_con_los_localizadores_de_las_filas_que_los_piden():
+    """Adrian, 28 dic: «si el correo lo mando yo, la nube me conteste con locators... solo yo»; solo las filas marcadas."""
+    locs = [{"plano": "1", "texto": "FRANCIA. PARIS. 16 DE OCTUBRE DE 2026. MANIFESTANTES BLOQUEANDO UN INSTITUTO."},
+            {"plano": "", "pie": True, "texto": "RESTRICCIONES: SIN AVISO."}]
+    cfg = {"correo_usuario": "catalogator@gmail.com", "correo_dominios": ["rtve.es"], "correo_copia": "adrian@rtve.es",
+           "documentalistas": {"Adrián": "adrian@rtve.es"}}
+    for de, le_llegan in (("Adrián <adrian@rtve.es>", True), ("Ana Pérez <ana.perez@rtve.es>", False)):
+        m = ImapFalso(_correo_con_locs(de))
+        with mock.patch("redactor.llamar_modelo", return_value=RESPUESTA), \
+                mock.patch("redactor.localizadores", return_value=(locs, [])) as sacar, \
+                mock.patch("correo.enviar") as enviar, mock.patch("redactor.registrar_uso"):
+            nube.atender(m, b"7", cfg)
+        cuerpo = enviar.call_args.args[3]
+        assert sacar.call_count == (1 if le_llegan else 0), de          # solo la fila que los pide
+        assert ("LOCALIZADORES:\n1. FRANCIA. PARIS." in cuerpo) == le_llegan, de

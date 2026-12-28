@@ -966,7 +966,7 @@ class Worker(threading.Thread):
         avisos = list(avisos) + list(datos.get("avisos", []))
         locs = None
         if ficha.get("con_localizadores"):
-            # solo para el panel (pestaña Localizadores): ni correo, ni MediaCentral, ni fichas.csv
+            # para el panel (pestaña Localizadores) y los correos a Adrian (correo.cuerpo_fichas); ni MediaCentral ni fichas.csv
             try:
                 locs, avisos_locs = sacar_localizadores(datos, timeout=CFG["claude_timeout"],
                                                         minuscula=bool(ficha.get("localizadores_minuscula")))

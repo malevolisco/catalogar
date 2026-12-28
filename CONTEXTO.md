@@ -127,8 +127,10 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   ficha hecha con aviso.
   Solo en el panel: pestaña Localizadores (envios plegables, <details>; los pide a /api/localizadores, que da
   los de TODOS los lotes guardados, no solo los MAX_LOTES_EN_PANEL de Fichas), #localizadores/<lote>/<ficha>, y en
-  la ficha un enlace «Ver localizadores» en las notas: ni correo, ni
-  _ficha_para_fuera (MediaCentral), ni fichas.csv. tests/test_localizadores.py.
+  la ficha un enlace «Ver localizadores» en las notas: ni _ficha_para_fuera (MediaCentral), ni fichas.csv.
+  tests/test_localizadores.py. Por correo solo a Adrian (28 dic, «si el correo lo mando yo... me conteste con
+  locators... solo yo»): correo.cuerpo_fichas(_html) los añade con los AVISOS (con_avisos = es_para_mi y no
+  formal), de la Raspberry o de la nube; la nube solo los saca si escribe Adrian y la fila los pide en Comments.
 - Catalogador desconocido por correo (23 nov, «no lo dejes sin contestar»): buzon._de_adjunto llama a
   listas.leer_lista(..., desconocidos_al_remitente=True): la fila de un catalogador que no esta en "catalogadores" se
   hace sin dueño (para "") y va en la respuesta al remitente; nota_adjuntos lo dice (solo si escribe Adrian o
