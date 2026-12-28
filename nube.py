@@ -48,7 +48,7 @@ import cerebro                                    # noqa: E402
 from buzon import (es_propio, permitido, _texto, _remitente, asunto_respuesta, es_para_nube,   # noqa: E402
                    MARCA, MARCA_RECHAZADO)
 from listas import (_filas_csv, _filas_xlsx, _sin_acentos, NUMERO_INICIAL_RE, CAB_CREADO, leer_creado,   # noqa: E402
-                    agencia_de, texto_agencia, ListaError, CAB_CONT)
+                    agencia_de, texto_agencia, ListaError, CAB_CONT, LOCALIZADORES_RE)
 
 HECHO = "CatalogatorNubeHecho"      # marca IMAP de los correos ya contestados desde la nube
 EXT = (".csv", ".tsv", ".txt", ".xlsx")
@@ -102,6 +102,8 @@ def fichas_de_tabla(filas):
             "etiqueta": etiqueta, "numero": numero, "agencia": agencia_de(numero).upper() if numero else "",
             "fecha": creado.split(" ")[0] if creado else "", "slug": slug.strip(), "headline": headline.strip(),
             "texto": texto,
+            # «TRATAR AGENCIA CON LOCALIZADORES» en Comments: solo se sacan si el correo es de Adrian
+            "con_localizadores": bool(LOCALIZADORES_RE.search(celda(i_texto))),
         })
     return fichas, descartes
 
@@ -130,8 +132,9 @@ def fichas_del_correo(msg):
 
 
 # ---------------------------------------------------------------------- redaccion
-def redactar_ficha(ficha):
-    """La ficha redactada con el mismo camino que la Raspberry (detectar situaciones y redactar)."""
+def redactar_ficha(ficha, con_locs=False):
+    """La ficha redactada con el mismo camino que la Raspberry (detectar situaciones y redactar). con_locs: el
+    correo es de Adrian; las filas que piden localizadores los llevan (van en su respuesta, a nadie mas)."""
     from situaciones import detectar
     from redactor import redactar
     try:
@@ -142,15 +145,25 @@ def redactar_ficha(ficha):
     ficha.update({c: campos.get(c, "") for c in ("ENVIO", "NAME", "COMMENT", "RESTRICCIONES")})
     ficha["normal"] = campos.get("NORMAL")
     ficha["avisos"] = list(ficha.get("avisos") or []) + list(avisos)
+    if con_locs and ficha.get("con_localizadores"):
+        from redactor import localizadores
+        try:
+            locs, avisos_locs = localizadores(ficha)
+            ficha["localizadores"] = locs
+            ficha["avisos"] += list(avisos_locs)
+        except Exception:                  # la ficha esta bien aunque los localizadores no salgan
+            ficha["avisos"].append("No se han podido sacar los localizadores (el servicio de redacción no ha contestado "
+                                   "o ha dado un error). La ficha está bien; vuelve a mandar la lista para intentarlo "
+                                   "otra vez.")
     return ficha
 
 
-def redactar_todas(fichas):
+def redactar_todas(fichas, con_locs=False):
     """(hechas, fallidas) en el orden del fichero. Tres a la vez, como las colas de la Raspberry."""
     def una(f):
         for intento in range(2):
             try:
-                return redactar_ficha(f)
+                return redactar_ficha(f, con_locs)
             except Exception as e:
                 f["error"] = f"{type(e).__name__}: {str(e).splitlines()[0][:120] if str(e) else ''}"
                 time.sleep(5 * (intento + 1))
@@ -278,7 +291,7 @@ def atender(m, uid, cfg, respaldo=False):
     respaldo: el correo era para la Raspberry y no lo ha leido. Solo se coge si es una peticion de alguien
     permitido con alguna fila con texto de agencia; entonces se marca leido antes de redactar (la Raspberry
     ya no lo toca). Si no, se marca NO_RESPALDO y se deja sin leer para ella."""
-    from correo import enviar
+    from correo import enviar, es_para_mi
     msg = _bajar(m, uid)
     if msg is None:
         return
@@ -314,7 +327,7 @@ def atender(m, uid, cfg, respaldo=False):
             # lo que escriban por dentro los modulos (textos de la ficha) no va al registro publico
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 fichas, descartes, problemas = fichas_del_correo(msg)
-                hechas, fallidas = redactar_todas(fichas)
+                hechas, fallidas = redactar_todas(fichas, con_locs=es_para_mi(cfg, de))
                 responder(cfg, de, asunto, hechas, fallidas, descartes, problemas)
             print(f"  {len(fichas)} fila(s): {len(hechas)} hecha(s), {len(fallidas)} sin salir, "
                   f"{len(descartes)} sin texto, en {time.time() - t0:.0f} s")
