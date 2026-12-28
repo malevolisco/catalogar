@@ -152,7 +152,9 @@ def redactar_ficha(ficha, con_locs=False):
             ficha["localizadores"] = locs
             ficha["avisos"] += list(avisos_locs)
         except Exception as e:             # la ficha esta bien aunque los localizadores no salgan
-            ficha["avisos"].append(f"No se han podido sacar los localizadores ({type(e).__name__})")
+            ficha["avisos"].append("No se han podido sacar los localizadores (el servicio de redacción no ha contestado "
+                                   "o ha dado un error). La ficha está bien; vuelve a mandar la lista para intentarlo "
+                                   f"otra vez. [{type(e).__name__}]")
     return ficha
 
 

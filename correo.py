@@ -346,15 +346,12 @@ def _ver(f, c, modo):
 
 
 def lineas_localizadores(ficha):
-    """Los localizadores de una ficha como van en el panel: "1. UCRANIA. KIEV. ..." y el pie de RESTRICCIONES."""
-    salida, n = [], 0
-    for x in ficha.get("localizadores") or []:
-        if x.get("pie"):
-            salida.append(x.get("texto", ""))
-        else:
-            n += 1
-            salida.append(f"{n}. {x.get('texto', '')}")
-    return salida
+    """Los localizadores de una ficha para el correo de Adrian, uno por linea y sin numero (al copiar a MediaCentral
+    van sin numero, como desde el panel), con el pie de RESTRICCIONES al final. [] si la ficha no los pidio (una
+    copia de una hecha con localizadores no los arrastra a una fila que no los pide)."""
+    if not ficha.get("con_localizadores"):
+        return []
+    return [x.get("texto", "") for x in ficha.get("localizadores") or [] if x.get("texto")]
 
 
 def cuerpo_fichas(fichas, cabecera="", modo="mayusculas", saludo="", despedida="", con_avisos=False):
@@ -367,8 +364,9 @@ def cuerpo_fichas(fichas, cabecera="", modo="mayusculas", saludo="", despedida="
             lineas.append(f["alerta"])                 # el script no cabe: lo ve todo el mundo
         if con_avisos and f.get("avisos"):
             lineas.append("AVISOS: " + " | ".join(f["avisos"]))
-        if con_avisos and f.get("localizadores"):
-            lineas.append("LOCALIZADORES:\n" + "\n".join(lineas_localizadores(f)))
+        locs = lineas_localizadores(f) if con_avisos else []
+        if locs:
+            lineas.append("LOCALIZADORES:\n\n" + "\n\n".join(locs))     # separados por una linea en blanco
         partes.append("\n".join(lineas))
     if despedida:
         partes.append(despedida)
@@ -389,14 +387,14 @@ def cuerpo_fichas_html(fichas, cabecera="", modo="mayusculas", saludo="", desped
     def e(txt):
         return _html.escape(str(txt or ""), quote=False)
 
-    def bloque(etiqueta, valor, fondo="#f7f8fa", borde="#e7ebf0", color="#1c232b", lineas=False):
+    def bloque(etiqueta, valor, fondo="#f7f8fa", borde="#e7ebf0", color="#1c232b", lineas=None):
         return (f'<tr><td style="padding:10px 16px 0 16px;">'
                 f'<div style="font-family:{FUENTE};font-size:11px;font-weight:700;'
                 f'letter-spacing:.8px;color:#8a94a0;">{etiqueta}</div>'
                 f'<div style="font-family:{MONO};font-size:13px;line-height:1.5;color:{color};'
                 f'background:{fondo};border:1px solid {borde};border-radius:6px;'
-                f'padding:8px 10px;margin-top:4px;word-break:break-word;'
-                f'{"white-space:pre-wrap;" if lineas else ""}">{e(valor)}</div>'
+                f'padding:8px 10px;margin-top:4px;word-break:break-word;">'
+                f'{"<br><br>".join(e(x) for x in lineas) if lineas else e(valor)}</div>'
                 f'</td></tr>')
 
     tarjetas = []
@@ -421,8 +419,9 @@ def cuerpo_fichas_html(fichas, cabecera="", modo="mayusculas", saludo="", desped
         if con_avisos and f.get("avisos"):
             filas.append(bloque("AVISOS \u00b7 revisar con m\u00e1s cuidado", " | ".join(f["avisos"]),
                                 fondo="#fff8e6", borde="#eed9a0", color="#7a5c14"))
-        if con_avisos and f.get("localizadores"):
-            filas.append(bloque("LOCALIZADORES", "\n".join(lineas_localizadores(f)), lineas=True))
+        locs = lineas_localizadores(f) if con_avisos else []
+        if locs:                               # <br> y no white-space: el Outlook de escritorio no respeta pre-wrap
+            filas.append(bloque("LOCALIZADORES", "", lineas=locs))
         filas.append('<tr><td style="padding-bottom:14px;"></td></tr>')
         tarjetas.append('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
                         'style="border:1px solid #dfe4ea;border-radius:8px;background:#ffffff;'

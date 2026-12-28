@@ -125,7 +125,7 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   cuando cambia; restricciones con la tabla de la seccion 5 del criterio). ficha["localizadores_v"]=
   LOCALIZADORES_VERSION: una ficha hecha con otra version se rehace al subir la lista otra vez. Un fallo deja la
   ficha hecha con aviso.
-  Solo en el panel: pestaña Localizadores (envios plegables, <details>; los pide a /api/localizadores, que da
+  En el panel: pestaña Localizadores (envios plegables, <details>; los pide a /api/localizadores, que da
   los de TODOS los lotes guardados, no solo los MAX_LOTES_EN_PANEL de Fichas), #localizadores/<lote>/<ficha>, y en
   la ficha un enlace «Ver localizadores» en las notas: ni _ficha_para_fuera (MediaCentral), ni fichas.csv.
   tests/test_localizadores.py. Por correo solo a Adrian (28 dic, «si el correo lo mando yo... me conteste con
@@ -151,7 +151,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   (_componer_lineas): PAIS. CIUDAD. FECHA. TEXTO. [RESTR.] quitando lo que no cambia (dateline que no es lugar: sin
   pais y el siguiente lo repite), fecha "3 DE NOVIEMBRE DE 2026" (Adrian eligio dia en cifra) o "FECHA RECIENTE SIN
   ESPECIFICAR" (dateline RECENT), y un item final {"pie": True, "texto": "RESTRICCIONES: ..."}; la restriccion del
-  plano en "restriccion" (negrita en el panel). Numero solo en el panel (Adrian: al copiar sin numero).
+  plano en "restriccion" (negrita en el panel). Numero solo en el panel (Adrian: al copiar sin numero); en el
+  correo a Adrian van sin numero, separados por una linea en blanco.
   LOCALIZADORES_VERSION = 4.
 - Casilla «Con localizadores» (11 nov, encima de «Rehacer las ya hechas»): /api/lotes/numeros (JSON localizadores)
   y /api/lotes/lista (Form localizadores) ponen con_localizadores a todas las fichas; sin ella, solo las filas con

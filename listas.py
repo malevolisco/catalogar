@@ -53,7 +53,8 @@ CAB_CREADO = ("created", "creado", "fecha de creacion", "creation date")
 CAB_TEXTO = ("comments", "comment", "comentario", "comentarios")
 # Cont. (el campo de contenido de MediaCentral): si trae el texto de la agencia, manda sobre Comments
 CAB_CONT = ("cont.", "cont")
-# "TRATAR AGENCIA CON LOCALIZADORES" en Comments: ademas de la ficha, los localizadores (solo en el panel)
+# "TRATAR AGENCIA CON LOCALIZADORES" en Comments: ademas de la ficha, los localizadores (en el panel; por correo solo
+# a Adrian)
 LOCALIZADORES_RE = re.compile(r"\bLOCALIZADOR", re.I)
 MIN_TEXTO_AGENCIA = 120          # menos es una nota ("TRATAR AGENCIAS"), no el texto de la agencia
 INGLES_RE = re.compile(r"\b(?:SHOWS|STORY|SHOTLIST|SOUNDBITE|RESTRICTIONS?|ACCESS|THE|AND|OF|WITH|FROM)\b", re.I)

@@ -327,4 +327,4 @@ def test_a_adrian_la_nube_le_contesta_con_los_localizadores_de_las_filas_que_los
             nube.atender(m, b"7", cfg)
         cuerpo = enviar.call_args.args[3]
         assert sacar.call_count == (1 if le_llegan else 0), de          # solo la fila que los pide
-        assert ("LOCALIZADORES:\n1. FRANCIA. PARIS." in cuerpo) == le_llegan, de
+        assert ("LOCALIZADORES:\n\nFRANCIA. PARIS." in cuerpo) == le_llegan, de

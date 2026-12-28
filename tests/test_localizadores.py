@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Localizadores: los envios que en la lista piden "TRATAR AGENCIA CON LOCALIZADORES" llevan, ademas de la ficha, los
-localizadores sacados del shotlist. Solo se ven en el panel: ni correo, ni MediaCentral."""
+localizadores sacados del shotlist. Se ven en el panel; por correo solo le llegan a Adrian; nunca a MediaCentral."""
 import threading
 import time
 from unittest import mock
@@ -236,7 +236,7 @@ def test_si_fallan_la_ficha_queda_hecha_con_un_aviso(worker, monkeypatch):  # no
     assert "RuntimeError" not in aviso and "vuelve a subir la lista" in aviso      # sin nombres internos, y que hacer
 
 
-def test_no_van_ni_al_correo_ni_a_mediacentral():
+def test_no_van_a_mediacentral_ni_al_correo_de_los_demas():
     ficha = {"numero": "0707", "estado": "hecha", "ENVIO": "0707", "NAME": "UCRANIA ATAQUE KIEV", "COMMENT": "KIEV. DAÑOS.",
              "RESTRICCIONES": "SIN AVISO", "etiqueta": "0707",
              "localizadores": [{"plano": "1", "texto": "LOCALIZADOR SECRETO."}]}
@@ -252,11 +252,16 @@ def test_en_el_correo_solo_para_adrian():
              "RESTRICCIONES": "SIN AVISO", "localizadores": [
                  {"plano": "1", "texto": "UCRANIA. KIEV. DAÑOS."}, {"plano": "2", "texto": "DECLARACIONES DE X."},
                  {"plano": "", "pie": True, "texto": "RESTRICCIONES: SIN AVISO."}]}
+    ficha["con_localizadores"] = True
     texto = correo.cuerpo_fichas([ficha], con_avisos=True)
-    assert "LOCALIZADORES:\n1. UCRANIA. KIEV. DAÑOS.\n2. DECLARACIONES DE X.\nRESTRICCIONES: SIN AVISO." in texto
+    assert "LOCALIZADORES:\n\nUCRANIA. KIEV. DAÑOS.\n\nDECLARACIONES DE X.\n\nRESTRICCIONES: SIN AVISO." in texto
+    assert "1. UCRANIA" not in texto                                   # sin numero: se copian tal cual
     html = correo.cuerpo_fichas_html([ficha], con_avisos=True)
-    assert "LOCALIZADORES" in html and "1. UCRANIA. KIEV. DAÑOS.\n2. DECLARACIONES DE X." in html and "pre-wrap" in html
+    assert "LOCALIZADORES" in html and "UCRANIA. KIEV. DAÑOS.<br><br>DECLARACIONES DE X.<br><br>RESTRICCIONES" in html
     assert "LOCALIZADORES" not in correo.cuerpo_fichas([dict(ficha, localizadores=[])], con_avisos=True)
+    # una fila que no los pide no los lleva aunque la ficha copiada los traiga
+    assert "LOCALIZADORES" not in correo.cuerpo_fichas([dict(ficha, con_localizadores=False)], con_avisos=True)
+    assert "LOCALIZADORES" not in correo.cuerpo_fichas_html([dict(ficha, con_localizadores=False)], con_avisos=True)
 
 
 def test_el_panel_tiene_la_seccion_y_el_enlace():
