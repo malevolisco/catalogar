@@ -247,7 +247,7 @@ def test_no_van_a_mediacentral_ni_al_correo_de_los_demas():
 
 def test_en_el_correo_solo_para_adrian():
     """Adrian, 28 dic: «si el correo lo mando yo... me conteste con locators... solo yo»: van con los AVISOS, que solo
-    lleva lo que se le manda a el (con_avisos), en texto y en HTML, numerados y con el pie."""
+    lleva lo que se le manda a el (con_avisos), en texto y en HTML, sin número y con el pie."""
     ficha = {"numero": "0707", "ENVIO": "0707", "NAME": "UCRANIA ATAQUE KIEV", "COMMENT": "KIEV. DAÑOS.",
              "RESTRICCIONES": "SIN AVISO", "localizadores": [
                  {"plano": "1", "texto": "UCRANIA. KIEV. DAÑOS."}, {"plano": "2", "texto": "DECLARACIONES DE X."},
