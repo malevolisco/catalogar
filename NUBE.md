@@ -43,7 +43,7 @@ minutos, la nube podría adelantarse y llegarían dos respuestas.
   con las fichas aprobadas y los ajustes, **sin ninguna contraseña**. La nube lee el último. Si la
   Raspberry está apagada unos días, la nube sigue funcionando con lo último que recibió.
 - Los correos a la dirección con +csv solo los contesta la nube. La Raspberry los deja sin tocar, así
-  que no se contestan dos veces. Los de la dirección normal, la Raspberry; la nube solo si siguen sin leer a
+  que no se contestan dos veces. Los de la dirección normal, la Raspberry; la nube solo si siguen sin leer
   al minuto (ver «Si Catalogator no funciona»).
 
 ## Lo que no hace
