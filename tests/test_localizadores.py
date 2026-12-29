@@ -100,7 +100,7 @@ def test_reglas_de_adrian_y_el_programa_quita_lo_que_no_cambia():
     assert "AJUSTES DE ADRIAN" in system and "DECLARACIONES DE VOTANTES QUE" in system
     assert "=== CRITERIO DE CATALOGACION" in system and "RESTRICCIONES" in system        # todo el criterio normal
     assert locs == [
-        {"plano": "1", "texto": "EEUU. GRIMES (IOWA). 3 DE NOVIEMBRE DE 2026. VOTANTES EN UN COLEGIO ELECTORAL."},
+        {"plano": "1", "texto": "EEUU. GRIMES (IOWA). 3 de noviembre de 2026. VOTANTES EN UN COLEGIO ELECTORAL."},
         {"plano": "7", "texto": "PORTLAND (MAINE). DECLARACIONES DE TROY JACKSON, CANDIDATO DEMOCRATA AL SENADO, SOBRE "
                                 "LA PARTICIPACION. DICE QUE ES UNA OPORTUNIDAD PARA LA GENTE CORRIENTE."},
         {"plano": "11-12", "texto": "SOUTHFIELD (MICHIGAN). DECLARACIONES DE VOTANTES QUE DICEN QUE LAS AYUDAS SON UN "
@@ -108,7 +108,7 @@ def test_reglas_de_adrian_y_el_programa_quita_lo_que_no_cambia():
         {"plano": "30", "texto": "ESPACIO EXTERIOR. DECLARACIONES DE ANIL MENON, ASTRONAUTA DE LA NASA, SOBRE SU VOTO "
                                  "DESDE LA ESTACION ESPACIAL. ROTULAR CORTESIA DE ''NASA/ANIL MENON''.",
          "restriccion": "ROTULAR CORTESIA DE ''NASA/ANIL MENON''."},
-        {"plano": "", "pie": True, "texto": "RESTRICCIONES: ROTULAR CORTESIA DE ''NASA/ANIL MENON''."},
+        {"plano": "", "pie": True, "texto": "Restricciones: ROTULAR CORTESIA DE ''NASA/ANIL MENON''."},
     ]
 
 
@@ -122,7 +122,7 @@ def test_el_modelo_puede_juntar_planos_seguidos():
     assert llamada.call_count == 1 and avisos == []
     assert [x["plano"] for x in locs] == ["1-7", "11-12", "13-30", ""]
     assert locs[2]["texto"] == "PERIODISTAS Y DECLARACIONES DE ANIL MENON, ASTRONAUTA."    # nada cambia: solo el texto
-    assert locs[-1]["texto"] == "RESTRICCIONES: SIN AVISO."
+    assert locs[-1]["texto"] == "Restricciones: Sin aviso."
 
 
 def test_pais_ciudad_y_fecha_solo_cuando_cambian():
@@ -137,12 +137,12 @@ def test_pais_ciudad_y_fecha_solo_cuando_cambian():
         {"plano": "5", "pais": "UCRANIA", "ciudad": "JARKOV", "fecha": "13/10/2026", "texto": "BOMBEROS", "restriccion": ""},
     ]
     assert [x["texto"] for x in redactor._componer_lineas(lineas)] == [
-        "UCRANIA. KIEV. 12 DE OCTUBRE DE 2026. DAÑOS DE UN ATAQUE.",
-        "13 DE OCTUBRE DE 2026. FUNERAL.",
+        "UCRANIA. KIEV. 12 de octubre de 2026. DAÑOS DE UN ATAQUE.",
+        "13 de octubre de 2026. FUNERAL.",
         "JARKOV. RESCATE. NO ARCHIVAR.",
-        "INTERNET. FECHA RECIENTE SIN ESPECIFICAR. PUBLICACION EN REDES SOCIALES.",   # sin pais, y nunca SIN AVISO
-        "UCRANIA. JARKOV. 13 DE OCTUBRE DE 2026. BOMBEROS.",                           # tras INTERNET, el pais otra vez
-        "RESTRICCIONES: NO ARCHIVAR.",
+        "INTERNET. Fecha reciente sin especificar. PUBLICACION EN REDES SOCIALES.",   # sin pais, y nunca SIN AVISO
+        "UCRANIA. JARKOV. 13 de octubre de 2026. BOMBEROS.",                           # tras INTERNET, el pais otra vez
+        "Restricciones: NO ARCHIVAR.",
     ]
     assert redactor._componer_lineas([]) == []                                    # sin localizadores, tampoco pie
 
@@ -152,7 +152,7 @@ def test_una_dateline_recent_es_fecha_reciente():
              "KYIV, UKRAINE (OCTOBER 12, 2026) (REUTERS - Access all)\n2. DAMAGED BUILDING")
     planos = redactor.shotlist_planos(texto)
     assert [(p["n"], p["fecha"]) for p in planos] == [(1, "RECIENTE"), (2, "12/10/2026")]
-    assert redactor.fecha_en_letra("RECIENTE") == "FECHA RECIENTE SIN ESPECIFICAR"
+    assert redactor.fecha_en_letra("RECIENTE") == "Fecha reciente sin especificar"
 
 
 def test_los_que_faltan_se_piden_otra_vez_y_si_siguen_faltando_se_avisa(monkeypatch, tmp_path):
@@ -182,17 +182,17 @@ def test_sin_planos_numerados_se_usa_el_metodo_libre():
     assert "VOTERS QUEUING" in llamada.call_args.args[1] and avisos == []
     assert "FORMATO DE CADA LOCALIZADOR" in llamada.call_args.args[0]
     assert [x["texto"] for x in locs] == [
-        "EEUU. ANCHORAGE (ALASKA). 3 DE NOVIEMBRE DE 2026. VOTANTES HACIENDO COLA ANTE UN COLEGIO ELECTORAL.",
+        "EEUU. ANCHORAGE (ALASKA). 3 de noviembre de 2026. VOTANTES HACIENDO COLA ANTE UN COLEGIO ELECTORAL.",
         "DECLARACIONES DE UNA VOTANTE QUE DICE QUE HA VENIDO PRONTO.",
-        "RESTRICCIONES: SIN AVISO."]
+        "Restricciones: Sin aviso."]
     with mock.patch("redactor.llamar_modelo") as llamada:
         assert redactor.localizadores({"texto": "Un titular suelto."}) == ([], [])
     assert not llamada.called                                        # sin texto de agencia no se gasta una llamada
 
 
 def test_la_fecha_va_con_el_mes_en_letra():
-    assert redactor.fecha_en_letra("12/10/2026") == "12 DE OCTUBRE DE 2026"
-    assert redactor.fecha_en_letra("03/11/2026") == "3 DE NOVIEMBRE DE 2026"
+    assert redactor.fecha_en_letra("12/10/2026") == "12 de octubre de 2026"
+    assert redactor.fecha_en_letra("03/11/2026") == "3 de noviembre de 2026"
     assert redactor.fecha_en_letra("") == "" and redactor.fecha_en_letra("32/1/2026") == ""
 
 
@@ -212,7 +212,7 @@ def _arrancar(w, ficha_extra, monkeypatch, sacar):
 def test_el_servidor_los_guarda_solo_si_la_lista_los_pide(worker, monkeypatch):  # noqa: F811
     w, _, _ = worker
     locs = [{"plano": "1", "texto": "KIEV. DOCE DE OCTUBRE DE 2026. VISTA AEREA."}]
-    ficha = _arrancar(w, {"con_localizadores": True}, monkeypatch, lambda datos, timeout=None, minuscula=False: (locs, ["AVISO X"]))
+    ficha = _arrancar(w, {"con_localizadores": True}, monkeypatch, lambda datos, timeout=None: (locs, ["AVISO X"]))
     assert ficha["estado"] == "hecha" and ficha["localizadores"] == locs
     assert ficha["localizadores_v"] == redactor.LOCALIZADORES_VERSION and "AVISO X" in ficha["avisos"]
 
@@ -220,7 +220,7 @@ def test_el_servidor_los_guarda_solo_si_la_lista_los_pide(worker, monkeypatch): 
 def test_sin_peticion_no_se_piden(worker, monkeypatch):  # noqa: F811
     w, _, _ = worker
     pedidos = []
-    ficha = _arrancar(w, {}, monkeypatch, lambda datos, timeout=None, minuscula=False: pedidos.append(1) or ([], []))
+    ficha = _arrancar(w, {}, monkeypatch, lambda datos, timeout=None: pedidos.append(1) or ([], []))
     assert ficha["estado"] == "hecha" and "localizadores" not in ficha and not pedidos
 
 
@@ -349,62 +349,28 @@ def test_la_casilla_esta_encima_de_rehacer():
     assert 'localizadores: $("con-locs").checked' in panel and 'fd.append("localizadores"' in panel
 
 
-def test_en_minuscula_bien_escritos_con_tildes(monkeypatch):
+def test_siempre_en_escritura_normal_con_tildes():
+    """Adrian, 29 dic: «eliminamos todo en mayus for good»; «con minusculas me refiero a texto normalizado»."""
     respuesta = ("1-7|Estados Unidos|Grimes (Iowa)|Votantes y declaraciones de Troy Jackson, candidato, sobre el voto|\n"
                  "11-12|Estados Unidos|Southfield (Míchigan)|Declaraciones de votantes que dicen que votan temprano|\n"
                  "13-30|Estados Unidos|Southfield (Míchigan)|Periodistas y declaraciones de Anil Menon, astronauta|No usar en Rusia\n")
     with mock.patch("redactor.llamar_modelo", return_value=respuesta) as llamada:
-        locs, _ = redactor.localizadores(DATOS, minuscula=True)
+        locs, _ = redactor.localizadores(DATOS)
     assert "FORMA EN MINUSCULA" in llamada.call_args[0][0]
     assert locs[0]["texto"].startswith("Estados Unidos. Grimes (Iowa). 3 de noviembre de 2026. Votantes y")
     assert locs[1]["texto"] == "Southfield (Míchigan). Declaraciones de votantes que dicen que votan temprano."
     assert locs[2]["restriccion"] == "No usar en Rusia." and locs[-1]["texto"] == "Restricciones: No usar en Rusia."
-    with mock.patch("redactor.llamar_modelo", return_value=respuesta) as llamada:
-        locs, _ = redactor.localizadores(DATOS)                   # sin pedirlo, como siempre
-    assert "FORMA EN MINUSCULA" not in llamada.call_args[0][0]
-    assert locs[0]["texto"].startswith("ESTADOS UNIDOS. GRIMES (IOWA). 3 DE NOVIEMBRE DE 2026. VOTANTES Y")
-    assert redactor.fecha_en_letra("RECIENTE", True) == "Fecha reciente sin especificar"
-    assert redactor._componer_lineas([{"plano": "1", "pais": "", "ciudad": "Internet", "fecha": "",
-                                       "texto": "Vídeo", "restriccion": ""}], True)[-1]["texto"] == "Restricciones: Sin aviso."
+    libre = "|Francia|París|03/11/2026|Vista aérea de la torre Eiffel|\n"
+    with mock.patch("redactor.llamar_modelo", return_value=libre) as llamada:
+        locs, _ = redactor.localizadores({"texto": "PARIS\nAERIAL OF EIFFEL TOWER\n" + "X " * 60, "fecha": "03/11/2026"})
+    assert "FORMA EN MINUSCULA" in llamada.call_args[0][0]
+    assert locs[0]["texto"] == "Francia. París. 3 de noviembre de 2026. Vista aérea de la torre Eiffel."
 
 
-def test_la_casilla_en_minuscula_va_con_los_localizadores(monkeypatch):
-    import asyncio
-    monkeypatch.setattr(servidor.ESTADO, "lotes", [])
-    monkeypatch.setattr(servidor.ESTADO, "guardar", lambda *a, **k: None)
-    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7612", "localizadores": True, "localizadores_minuscula": True})))
-    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7613", "localizadores_minuscula": True})))   # solo esa
-    asyncio.run(servidor.subir_numeros(_Peticion({"texto": "7614", "localizadores": True})))
-    marcas = {f["numero"]: (bool(f.get("con_localizadores")), bool(f.get("localizadores_minuscula")))
-              for l in servidor.ESTADO.lotes for f in l["fichas"]}
-    assert marcas == {"7612": (True, True), "7613": (True, True), "7614": (True, False)}   # con números, ya los pide
-    csv = ('Name,Catalogador,Comments,Created\n'
-           '"0624 USA-X",,TRATAR AGENCIA CON LOCALIZADORES,06/10/2026 10:00\n'
-           '"0625 USA-Y",,,06/10/2026 10:00\n').encode()
-    servidor.ESTADO.lotes = []
-    asyncio.run(servidor.subir_lista(_Fichero("lista.csv", csv), reparto="", fecha="", formal="", rehacer="",
-                                     localizadores="", localizadores_minuscula="1"))
-    assert {f["numero"]: bool(f.get("localizadores_minuscula")) for f in servidor.ESTADO.lotes[0]["fichas"]} == \
-        {"0624": True, "0625": False}
-
-
-def test_una_hecha_en_mayusculas_no_se_copia_si_ahora_se_piden_en_minuscula(monkeypatch):
+def test_los_sacados_en_mayusculas_se_rehacen(monkeypatch):
     w = servidor.Worker()
-    hecha = {"numero": "0707", "estado": "hecha", "NAME": "N", "COMMENT": "C", "localizadores": [{"plano": "1", "texto": "X."}],
-             "localizadores_v": redactor.LOCALIZADORES_VERSION}
+    hecha = {"numero": "0707", "estado": "hecha", "NAME": "N", "COMMENT": "C",
+             "localizadores": [{"plano": "1", "texto": "X."}], "localizadores_v": 5}      # la version en mayusculas
     monkeypatch.setattr(servidor.ESTADO, "ya_hecha", lambda *a, **k: ({"creado": "06/11/2026"}, hecha))
     monkeypatch.setattr(servidor.ESTADO, "guardar", lambda: None)
-    pedida = {"numero": "0707", "etiqueta": "0707", "con_localizadores": True, "localizadores_minuscula": True}
-    assert not w.volcar_hecha({"id": "L"}, dict(pedida))          # en mayusculas: se rehace en minuscula
-    hecha["localizadores_minuscula"] = True
-    ficha = dict(pedida)
-    assert w.volcar_hecha({"id": "L"}, ficha) and ficha["localizadores"] == hecha["localizadores"]
     assert not w.volcar_hecha({"id": "L"}, {"numero": "0707", "etiqueta": "0707", "con_localizadores": True})
-
-
-def test_el_panel_tiene_la_casilla_en_minuscula():
-    from pathlib import Path
-    panel = (Path(__file__).resolve().parent.parent / "panel" / "index.html").read_text(encoding="utf-8")
-    assert panel.index('id="con-locs"') < panel.index('id="locs-minuscula"') < panel.index('id="rehacer"')
-    assert 'localizadores_minuscula: $("locs-minuscula").checked' in panel
-    assert 'fd.append("localizadores_minuscula"' in panel

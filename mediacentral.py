@@ -62,7 +62,6 @@ DEFAULTS = {
     "ignorar_certificado": True,     # MediaCentral usa un certificado interno de RTVE que Chrome no reconoce
     "catalogador": "",               # tu usuario de MediaCentral: I23785
     "texto_pendiente": "TRATAR AGENCIAS",
-    "presentacion": "mayusculas",    # mayusculas | normalizado (si el servidor la genero)
     "espera_ficha_min": 8,           # tope de espera por una ficha que se esta haciendo
     "abrir_con_doble_clic": True,    # asi se abre un envio en MediaCentral
     "comprobar_al_final": True,      # reabrir los rellenados para ver que se han guardado
@@ -835,8 +834,9 @@ def comprobar_campos(pag, campos):
 
 
 # ---------------------------------------------------------------- trabajar
-def texto_ficha(f, cfg, campo):
-    if cfg.get("presentacion") == "normalizado" and isinstance(f.get("normal"), dict) and f["normal"].get(campo):
+def texto_ficha(f, campo):
+    """El campo en escritura normal (Adrian, 29 dic); si una ficha antigua no la trae, como este."""
+    if isinstance(f.get("normal"), dict) and f["normal"].get(campo):
         return f["normal"][campo]
     return f.get(campo) or ""
 
@@ -989,7 +989,7 @@ class Relleno:
         if f.get("estado") != "hecha":
             self._saltar(numero, "la ficha ha fallado: " + (f.get("error") or "sin ficha")[:90], f)
             return False
-        name, comment = texto_ficha(f, self.cfg, "NAME"), texto_ficha(f, self.cfg, "COMMENT")
+        name, comment = texto_ficha(f, "NAME"), texto_ficha(f, "COMMENT")
         # en el orden en que se hace a mano: Name (sin numero), Titulo (el mismo NAME), Comments, catalogador
         escribir = [("name", name), ("titulo", name), ("comment", comment), ("catalogador", self.cfg.get("catalogador", ""))]
         antes = {clave: self.pag.leer(self.campos[clave]) or "" for clave, _ in escribir}
@@ -1013,7 +1013,7 @@ class Relleno:
             return False
         if _norm(comment_antes) != self.pendiente:
             self.comment_antes[numero] = " ".join(comment_antes.split())   # decia algo mas: que lo veas
-        lineas = ([f["alerta"]] if f.get("alerta") else []) + [f"RESTRICCIONES: {f.get('RESTRICCIONES') or 'SIN AVISO'}"] \
+        lineas = ([f["alerta"]] if f.get("alerta") else []) + [f"RESTRICCIONES: {texto_ficha(f, 'RESTRICCIONES') or 'Sin aviso'}"] \
             + [f"AVISO: {a}" for a in (f.get("avisos") or [])] \
             + ([f"El Comments decia: {self.comment_antes[numero]}"] if numero in self.comment_antes else [])
         if self.revisar:

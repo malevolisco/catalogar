@@ -430,9 +430,7 @@ CAMPOS = [
      "(…openai.azure.com/openai/deployments/NOMBRE/chat/completions?api-version=…).", None, False),
     ("reglas", "Redacción", "Criterio base", "opcion", "El ligero es el mismo criterio en la mitad de tamaño.",
      [("reglas_patrones.md", "Completo (reglas_patrones.md)"), ("reglas_ligeras.md", "Ligero (reglas_ligeras.md)")], False),
-    ("generar_normal", "Redacción", "Pedir también la versión en texto normal", "si_no", "", None, False),
     ("acortar_comment", "Redacción", "Acortar el COMMENT si se pasa", "si_no", "Segunda pasada automática.", None, False),
-    ("presentacion", "Redacción", "Cómo se ven las fichas en la página", "opcion", "", [("mayusculas", "MAYÚSCULAS"), ("normalizado", "Texto normal")], False),
     ("miniaturas", "Redacción", "Fotogramas que se mandan al modelo", "numero", "0 = ninguno.", None, False),
     ("reintentos_auto", "Lotes", "Reintentos automáticos de un fallo pasajero", "numero",
      "Navegador cerrado o colgado, página que tarda, Claude que no contesta a tiempo: la ficha se vuelve a "
@@ -467,7 +465,6 @@ CAMPOS = [
     ("correo_copia", "Correo", "Tu dirección (\"yo\")", "texto", "Recibe copia y es \"yo\" en los repartos.", None, False),
     ("correo_buzon_minutos", "Correo", "Mirar el buzón cada (minutos)", "numero", "0 = no mirar el correo.", None, True),
     ("correo_dominios", "Correo", "Dominios que pueden pedir fichas", "lista", "Separados por comas, por ejemplo: rtve.es", None, False),
-    ("correo_presentacion", "Correo", "Cómo van las fichas en los correos", "opcion", "", [("mayusculas", "MAYÚSCULAS"), ("normalizado", "Texto normal")], False),
     ("correo_html", "Correo", "Correos con diseño (HTML)", "si_no", "", None, False),
     ("correo_saludos", "Correo", "Saludo y despedida en los informales", "si_no", "", None, False),
 
@@ -545,7 +542,7 @@ def _agenda_lista(cruda):
         ids = d.get("id") or []
         salida.append({"nombre": nombre, "correo": d.get("correo", ""),
                        "id": ", ".join([ids] if isinstance(ids, str) else ids),
-                       "formal": bool(d.get("formal")), "presentacion": d.get("presentacion", "")})
+                       "formal": bool(d.get("formal"))})
     return salida
 
 
@@ -616,8 +613,6 @@ async def guardar_ajustes(request: Request):
                 bloque["id"] = ids[0] if len(ids) == 1 else ids
             if p.get("formal"):
                 bloque["formal"] = True
-            if p.get("presentacion") in ("mayusculas", "normalizado"):
-                bloque["presentacion"] = p["presentacion"]
             agenda[nombre] = bloque if len(bloque) > 1 else correo
         cruda["documentalistas"] = agenda
     # se comprueba que el resultado se puede cargar antes de escribirlo

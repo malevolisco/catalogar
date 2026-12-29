@@ -261,24 +261,18 @@ y dice que avisos saltan:
 python -c "import redactor,config;redactor.configurar(config.cargar_config());print(redactor.validar({'NAME':'PAIS PRUEBA','COMMENT':'MADRID. RECURSOS DE PRUEBA CON MOTIVO DE ALGO.','RESTRICCIONES':'NO ARCHIVAR.'}))"
 ```
 
-## 3g. Presentacion de las fichas (mayusculas o texto normal)
+## 3g. Las fichas, en escritura normal
 
-Las fichas se redactan siempre en mayusculas sin tildes, que es lo que pide el formulario del archivo, y esa es
-la version canonica: la que se guarda, se corrige, se aprueba y va al CSV y al Excel. La version en escritura
-normal (mayuscula inicial, nombres propios, tildes) la genera el modelo **en la misma llamada**, como tres lineas
-mas despues de las cuatro de siempre, con una red de seguridad: si cambia, añade o quita una palabra respecto a
-la version en mayusculas, se descarta con aviso. Cuesta unos cientos de tokens mas por ficha, nada apreciable.
+Todo lo que se ve y se manda (la pagina, los correos, los localizadores y lo que se escribe en MediaCentral) va en
+escritura normal: tildes, y mayuscula solo al principio de frase, en los nombres propios y en las siglas. No hay
+ajuste para volver a las mayusculas: `presentacion`, `correo_presentacion` y `generar_normal` de un `config.json` de
+antes ya no cuentan. La linea ENVIO va como la escribe la agencia.
 
-Tres claves en `config.json`:
-```
-"generar_normal": true,               pedir la version normal al redactar (si es false, se pide aparte al pulsar el boton)
-"presentacion": "mayusculas",         modo por defecto de la pagina: "mayusculas" o "normalizado"
-"correo_presentacion": "mayusculas"   modo de los correos (reparto, seleccion y respuestas del buzon)
-```
-En la pagina, el selector de la cabecera manda sobre lo que se ve y lo que copian los botones, y se recuerda en
-cada navegador; por defecto arranca en el modo de `presentacion`. Corregir edita siempre la version en mayusculas.
-Si una ficha no trae version normal (generada con `generar_normal` en false, o descartada), el boton
-**Pasar a texto normal** la pide en una segunda llamada.
+Por dentro, la ficha se redacta tambien en mayusculas sin tildes: con esa version trabajan el validador, las fichas
+aprobadas (`ejemplos.md`), `fichas.csv` y los programas de consola (`catalogar.py` y su Excel). El modelo da las dos
+**en la misma llamada**; si en la normal cambia, añade o quita una palabra, esa palabra se corrige sin el y sale un
+aviso. **Corregir** se hace sobre lo que se ve, y la version interna sale sola de ahi. Una ficha antigua que no tenga
+version normal lo dice, y el boton **Pasar a texto normal** la pide.
 
 ## 3h. Reparto por correo a los documentalistas
 
@@ -313,16 +307,15 @@ Cuenta de correo (una cuenta nueva de Gmail u Outlook.com solo para esto), en `c
 "correo_copia": "tu.direccion@rtve.es",
 "documentalistas": {
   "Adrián": { "correo": "tu.direccion@rtve.es", "id": "I23785" },
-  "Javier": { "correo": "javier.apellido@rtve.es", "id": "I24082", "presentacion": "normalizado" },
+  "Javier": { "correo": "javier.apellido@rtve.es", "id": "I24082" },
   "Andrea": "andrea.apellido@rtve.es",
   "Silvia": { "correo": "silvia.apellido@rtve.es", "formal": true }
 }
 ```
 **La agenda.** Todo lo de cada persona va en su entrada de `documentalistas`: la direccion a secas si no hace
 falta mas, o un bloque con `correo` (obligatorio), `id` (su usuario de MediaCentral, el de la columna Catalogador
-de las listas; uno o una lista), `formal` (true: siempre en tono formal) y `presentacion` (`"normalizado"` o
-`"mayusculas"` si quiere las fichas distintas al `correo_presentacion` general). Las claves sueltas de antes
-(`catalogadores`, `correo_formal`, `correo_presentacion_personas`) siguen valiendo, pero ya no hacen falta.
+de las listas; uno o una lista) y `formal` (true: siempre en tono formal). Las claves sueltas de antes
+(`catalogadores`, `correo_formal`) siguen valiendo, pero ya no hacen falta.
 Si a un bloque le falta el correo, o el JSON tiene una coma de menos, el servidor lo dice al arrancar con la linea
 y no arranca.
 

@@ -8,6 +8,8 @@ import pytest
 
 servidor = pytest.importorskip("servidor")
 
+NORMAL = {"NAME": "N", "COMMENT": "C", "RESTRICCIONES": "Sin aviso"}     # la da el modelo en la misma llamada
+
 
 def lote(id_, numeros):
     return {"id": id_, "tipo": "numeros", "nombre": id_, "estado": "pendiente", "creado": "08/10/2026 10:00",
@@ -33,11 +35,10 @@ def worker(monkeypatch):
 
     def redactar(datos, **kw):
         time.sleep(0.6)
-        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO"}, [], None
+        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO", "NORMAL": NORMAL}, [], None
 
     monkeypatch.setattr(servidor, "redactar", redactar)
     monkeypatch.setattr(servidor, "guardar_csv", lambda c, a: None)
-    monkeypatch.setattr(servidor, "quiere_normal", lambda: False)
     w = servidor.Worker()
     monkeypatch.setattr(w, "abrir_navegador", lambda: Navegador())
     monkeypatch.setattr(w, "_terminar_lote", lambda l: cerrados.append(l["id"]))
@@ -72,7 +73,7 @@ def test_la_pagina_distingue_agencia_y_redaccion(worker, monkeypatch):
 
     def redactar(datos, **kw):
         vistas.append(("redactando", ficha_de[datos["numero"]]["fase"]))
-        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO"}, [], None
+        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO", "NORMAL": NORMAL}, [], None
 
     monkeypatch.setattr(w, "abrir_navegador", lambda: Navegador())
     monkeypatch.setattr(servidor, "redactar", redactar)
@@ -94,7 +95,7 @@ def test_pausa_del_modelo_devuelve_el_lote_a_la_cola(worker, monkeypatch):
         time.sleep(0.2)
         if len(llamadas) >= 2:
             raise servidor.ModeloNoDisponible("limite de uso", 60)
-        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO"}, [], None
+        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO", "NORMAL": NORMAL}, [], None
 
     monkeypatch.setattr(servidor, "redactar", redactar)
     monkeypatch.setitem(servidor.CFG, "colas", 1)
@@ -179,7 +180,7 @@ def test_lo_ya_hecho_sale_al_instante_aunque_esten_ocupados(worker, monkeypatch)
 
     def redactar(datos, **kw):
         time.sleep(3)                                        # el unico redactor, ocupado un buen rato
-        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO"}, [], None
+        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO", "NORMAL": NORMAL}, [], None
 
     monkeypatch.setattr(servidor, "redactar", redactar)
     w2 = servidor.Worker()
@@ -303,7 +304,7 @@ def test_con_el_texto_en_la_lista_no_se_abre_la_web(worker, monkeypatch):
 
     def redactar(datos, **kw):
         recibidos.append(datos)
-        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO"}, [], None
+        return {"ENVIO": "", "NAME": "N", "COMMENT": "C", "RESTRICCIONES": "SIN AVISO", "NORMAL": NORMAL}, [], None
 
     monkeypatch.setattr(servidor, "redactar", redactar)
     monkeypatch.setattr(w, "abrir_navegador", lambda: (_ for _ in ()).throw(AssertionError("abrio el navegador")))
