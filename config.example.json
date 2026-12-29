@@ -28,9 +28,6 @@
   "servidor_clave": "cambia-esta-clave-larga",
   "comprobar_sesion_al_arrancar": true,
   "login_al_arrancar": true,
-  "presentacion": "mayusculas",
-  "correo_presentacion": "mayusculas",
-  "generar_normal": true,
   "correo_servidor": "smtp.gmail.com",
   "correo_puerto": 587,
   "correo_usuario": "catalogar.archivo@gmail.com",
@@ -39,7 +36,7 @@
   "correo_copia": "tu.direccion@rtve.es",
   "documentalistas": {
     "Adrián": { "correo": "tu.direccion@rtve.es", "id": "I23785" },
-    "Javier": { "correo": "javier.apellido@rtve.es", "id": "I24082", "presentacion": "normalizado" },
+    "Javier": { "correo": "javier.apellido@rtve.es", "id": "I24082" },
     "Andrea": { "correo": "andrea.apellido@rtve.es", "id": "I21709" },
     "Silvia": { "correo": "silvia.apellido@rtve.es", "formal": true }
   },

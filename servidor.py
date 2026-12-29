@@ -42,11 +42,12 @@ from playwright.sync_api import sync_playwright
 from config import cargar_config, ConfigError
 from extractor import Extractor, NeedsLogin, NotFound, AntiBot, abrir_contexto, BASE, AP_BASE, EBU_BASE, reuters_login
 from redactor import (redactar, validar, configurar, RedactorError, ModeloNoDisponible, presentar_normal, version_normal,
+                      normalizar as normalizar_texto,
                       localizadores as sacar_localizadores, LOCALIZADORES_VERSION,
                       anadir_ejemplo, listar_ejemplos, quitar_ejemplo, salud_ejemplos,
                       anadir_regla, listar_reglas_extra, REGLAS_EXTRA_PATH)
 from correo import (enviar_lote, enviar_seleccion, enviar_fichas, analizar_reparto, enviar, CorreoError,
-                    hay_excepcion_normalizada, es_para_mi, es_mio, es_formal, nombre_saludo, cabecera_fichas,
+                    CAMPOS_NORMAL, falta_normal, avisos_de, es_para_mi, es_mio, es_formal, nombre_saludo, cabecera_fichas,
                     adorno_para, cuerpo_aviso_html, resolver_destino, _norm)
 from buzon import leer as leer_buzon, asunto_respuesta, nota_adjuntos, MARCA as MARCA_CORREO, BuzonError
 from listas import leer_lista, leer_texto, resumen as resumen_lista, resumen_agencias, agencia_de, ListaError
@@ -317,8 +318,6 @@ class Estado:
                 "reglas": len(listar_reglas_extra()),
                 "modelo": CFG.get("claude_model", ""),
                 "criterio": CFG.get("reglas", "reglas.md"),
-                "presentacion": CFG.get("presentacion", "mayusculas"),
-                "correo_presentacion": CFG.get("correo_presentacion", "mayusculas"),
                 "buzon": float(CFG.get("correo_buzon_minutos") or 0),
                 "worker_vivo": WORKER.is_alive() if WORKER is not None else False,
             }
@@ -910,19 +909,16 @@ class Worker(threading.Thread):
         entrar en la agencia y gastar una llamada al modelo. Devuelve True si se ha copiado."""
         origen, hecha = ESTADO.ya_hecha(ficha["numero"], ficha.get("fecha") or "", salvo_lote=lote["id"],
                                         creado=ficha.get("creado") or "")
-        if not hecha or (ficha.get("con_localizadores") and (
-                hecha.get("localizadores_v") != LOCALIZADORES_VERSION
-                or bool(hecha.get("localizadores_minuscula")) != bool(ficha.get("localizadores_minuscula")))):
-            return False                         # la de antes no tiene estos localizadores (o son de antes, o en
-                                                 # mayusculas y ahora se piden en minuscula, o al reves): se rehace
+        if not hecha or (ficha.get("con_localizadores") and hecha.get("localizadores_v") != LOCALIZADORES_VERSION):
+            return False                         # la de antes no tiene estos localizadores (o son de antes): se rehace
         with ESTADO.lock:
             for c in CAMPOS:
                 ficha[c] = hecha.get(c, "")
-            if hecha.get("localizadores_v") == LOCALIZADORES_VERSION and \
-                    bool(hecha.get("localizadores_minuscula")) == bool(ficha.get("localizadores_minuscula")):
+            if hecha.get("localizadores_v") == LOCALIZADORES_VERSION:
                 ficha["localizadores"] = list(hecha.get("localizadores") or [])
                 ficha["localizadores_v"] = LOCALIZADORES_VERSION
             ficha["normal"] = hecha.get("normal")
+            ficha["normal_provisional"] = list(hecha.get("normal_provisional") or [])
             ficha["avisos"] = list(hecha.get("avisos") or [])
             ficha["headline"] = hecha.get("headline", "")
             ficha["fecha"] = hecha.get("fecha", "") or ficha.get("fecha", "")
@@ -968,8 +964,7 @@ class Worker(threading.Thread):
         if ficha.get("con_localizadores"):
             # para el panel (pestaña Localizadores) y los correos a Adrian (correo.cuerpo_fichas); ni MediaCentral ni fichas.csv
             try:
-                locs, avisos_locs = sacar_localizadores(datos, timeout=CFG["claude_timeout"],
-                                                        minuscula=bool(ficha.get("localizadores_minuscula")))
+                locs, avisos_locs = sacar_localizadores(datos, timeout=CFG["claude_timeout"])
                 avisos += avisos_locs                    # p. ej. los planos que el modelo no ha devuelto
             except Exception as e:
                 log(f"  {ficha['etiqueta']}: localizadores sin sacar ({type(e).__name__}: {str(e).splitlines()[0][:120]})")
@@ -986,6 +981,7 @@ class Worker(threading.Thread):
                 ficha[c] = campos.get(c, "")
             if campos.get("NORMAL"):
                 ficha["normal"] = campos["NORMAL"]        # viene de la misma llamada al modelo
+                ficha["normal_provisional"] = []
             ficha["avisos"] = avisos
             ficha["fotogramas"] = huella_fotogramas(datos.get("miniaturas"))   # para entrenar al aprobarla
             ficha["borrador"] = {c: campos.get(c, "") for c in CAMPOS}         # lo del modelo, para aprender al aprobarla
@@ -1004,39 +1000,46 @@ class Worker(threading.Thread):
             f"redaccion {ficha['t_redaccion']} s" + (", con segunda pasada para acortar el COMMENT"
                                                       if getattr(_redactor.HILO, "acortado", False) else "")
             + (f"; {en_marcha} a la vez" if en_marcha > 1 else "") + ")")
-        if quiere_normal() and not ficha.get("normal"):           # no vino en la generacion: segunda pasada
+        if not ficha.get("normal"):           # no vino en la generacion: segunda pasada
             t1 = time.time()
             if self.normalizar_ficha(ficha):
                 log(f"  {ficha['etiqueta']}: version normal en {time.time() - t1:.0f} s")
         return campos, avisos
 
     def normalizar_ficha(self, ficha):
-        """Version en escritura normal de NAME, COMMENT y RESTRICCIONES (segunda llamada al modelo)."""
+        """Version en escritura normal de NAME, COMMENT y RESTRICCIONES (segunda llamada al modelo). Si la ficha ya
+        tiene una con campos provisionales, solo se cambian esos: lo que ha escrito el catalogador no se toca. True si
+        no queda nada por pasar."""
+        origen = {c: ficha.get(c, "") for c in CAMPOS_NORMAL}
         try:
-            normal, avisos = presentar_normal({c: ficha.get(c, "") for c in ("NAME", "COMMENT", "RESTRICCIONES")})
+            normal, avisos = presentar_normal(origen)
         except RedactorError as e:
             log(f"  {ficha['etiqueta']}: no se pudo normalizar ({str(e).splitlines()[0][:120]})")
             return False
         with ESTADO.lock:
-            ficha["normal"] = normal
-            if avisos:
+            pedidos = list(ficha.get("normal_provisional") or []) if ficha.get("normal") else list(CAMPOS_NORMAL)
+            # si mientras contestaba se ha corregido la ficha otra vez, esa respuesta ya no vale para lo corregido
+            buenos = [c for c in pedidos if ficha.get(c, "") == origen[c]]
+            ficha["normal"] = dict(ficha.get("normal") or {}, **{c: normal[c] for c in buenos})
+            ficha["normal_provisional"] = [c for c in pedidos if c not in buenos]
+            if avisos and buenos:
                 ficha["avisos"] = list(ficha.get("avisos", [])) + avisos
             ESTADO.guardar()
-        return True
+            return not ficha["normal_provisional"]
 
     def asegurar_normal(self, fichas):
-        """Antes de mandar en minusculas: la version normal de las fichas que no la tienen. Con el modelo; si
+        """Antes de mandar: la version normal de las fichas que no la tienen (o la tienen provisional). Con el modelo; si
         no responde, sin el (las palabras en minuscula, siglas y comienzos de frase bien; los nombres propios
-        tambien en minuscula)."""
+        tambien en minuscula), y queda como provisional."""
         for f in fichas:
-            if f.get("normal"):
+            if not falta_normal(f) or self.normalizar_ficha(f):
                 continue
-            if not self.normalizar_ficha(f):
+            if not f.get("normal"):
                 normal, _ = version_normal(f, {})
                 with ESTADO.lock:
-                    f["normal"] = normal
+                    f["normal"], f["normal_provisional"] = normal, list(CAMPOS_NORMAL)
                     ESTADO.guardar()
-                log(f"  {f.get('etiqueta', '')}: version normal hecha sin el modelo (revisa nombres propios)")
+            log(f"  {f.get('etiqueta', '')}: version normal hecha sin el modelo (revisa nombres propios)")
 
     def _reintentar(self, ficha, motivo):
         """Si el fallo es pasajero y quedan reintentos, la ficha vuelve a la cola de su lote. True si vuelve."""
@@ -1445,13 +1448,7 @@ class Buzon(threading.Thread):
 BUZON = Buzon()
 WORKER = Worker()
 import correo as _correo
-_correo.ASEGURAR_NORMAL = WORKER.asegurar_normal     # antes de mandar en minusculas, la version normal con el modelo
-
-
-def quiere_normal():
-    """Si alguien ve o recibe las fichas en escritura normal (la pagina, los correos o una persona)."""
-    return ("normalizado" in (CFG.get("presentacion", "mayusculas"), CFG.get("correo_presentacion", "mayusculas"))
-            or hay_excepcion_normalizada(CFG))
+_correo.ASEGURAR_NORMAL = WORKER.asegurar_normal     # antes de mandar, la version normal con el modelo
 
 
 # ====================================================================== autenticacion
@@ -1644,14 +1641,14 @@ def _ficha_para_fuera(f, lote):
     """Lo que necesita un programa de fuera (el relleno de MediaCentral) de una ficha."""
     claves = ("numero", "fecha", "creado", "estado", "error", "ENVIO", "NAME", "COMMENT", "RESTRICCIONES",
               "normal", "avisos", "alerta", "headline")
-    return dict({k: f.get(k) for k in claves}, lote=lote["id"])
+    return dict({k: f.get(k) for k in claves}, avisos=avisos_de(f), lote=lote["id"])
 
 
 @app.get("/api/localizadores")
 def localizadores_guardados():
     """Las fichas que piden localizadores, de todos los lotes guardados (en Fichas solo caben los ultimos
     MAX_LOTES_EN_PANEL): asi no se pierden de vista. Solo lo que pinta la pestaña Localizadores."""
-    claves = ("id", "etiqueta", "headline", "NAME", "estado", "localizadores", "localizadores_fallo")
+    claves = ("id", "etiqueta", "headline", "NAME", "normal", "estado", "localizadores", "localizadores_fallo")
     with ESTADO.lock:
         items = [{"lote": l["id"], "creado": l.get("creado", ""), "f": {k: f.get(k) for k in claves}}
                  for l in ESTADO.lotes for f in l.get("fichas", []) if f.get("con_localizadores")]
@@ -1685,8 +1682,7 @@ def buscar_ficha(numero: str, fecha: str = "", lote: str = ""):
 
 @app.post("/api/lotes/lista")
 async def subir_lista(fichero: UploadFile = File(...), reparto: str = Form(""), fecha: str = Form(""),
-                      formal: str = Form(""), rehacer: str = Form(""), localizadores: str = Form(""),
-                      localizadores_minuscula: str = Form("")):
+                      formal: str = Form(""), rehacer: str = Form(""), localizadores: str = Form("")):
     """Lista de trabajo: el CSV o el Excel que se exporta de la busqueda de MediaCentral.
     Solo se saca de el que envios hay que hacer; las fichas se leen luego de la web de la agencia.
     Un Excel de fichas (columnas NAME y CONT) no va aqui: eso es python catalogar.py --excel."""
@@ -1714,8 +1710,6 @@ async def subir_lista(fichero: UploadFile = File(...), reparto: str = Form(""), 
         f["texto_csv_col"] = e.get("columna", "")
         # la casilla «Con localizadores» los pide para toda la lista; sin ella, las filas que los piden en Comments
         f["con_localizadores"] = bool(e.get("localizadores")) or _es_formal(localizadores)
-        if f["con_localizadores"] and _es_formal(localizadores_minuscula):     # casilla «En minúscula»
-            f["localizadores_minuscula"] = True
         fichas.append(f)
     nota = resumen_lista(envios, descartes) + ((". " + aviso) if aviso else "")
     lotes = crear_lotes("lista", nombre, fichas, nota=nota, rehacer=_es_formal(rehacer),
@@ -1743,13 +1737,9 @@ async def subir_numeros(request: Request):
     if reparto:
         _comprobar_reparto(reparto)
     fichas = [ficha_vacia(n, "", n, f) for n, f in trabajos]
-    # casilla «Con localizadores»; con números, marcar solo «Localizadores en minúscula» también los pide
-    minuscula = _es_formal(datos.get("localizadores_minuscula"))
-    if _es_formal(datos.get("localizadores")) or minuscula:
+    if _es_formal(datos.get("localizadores")):           # casilla «Con localizadores»
         for f in fichas:
             f["con_localizadores"] = True
-            if minuscula:
-                f["localizadores_minuscula"] = True
     nombre = ", ".join(n for n, _ in trabajos[:3]) + (" ..." if len(trabajos) > 3 else "")
     lotes = crear_lotes("numeros", nombre, fichas, rehacer=_es_formal(datos.get("rehacer")),
                         reparto=reparto or "", formal=_es_formal(datos.get("formal")) if reparto else False)
@@ -1902,6 +1892,36 @@ def reintentar(id_lote: str):
     return {"reintentadas": n}
 
 
+def _corregida(ficha, datos):
+    """Las correcciones del panel, que se escriben sobre la escritura normal. Devuelve (campos, normal, sin_normal):
+    campos, la version interna (mayusculas sin tildes: con ella trabajan el validador, los ejemplos y lo que se
+    aprende); normal, la que se ve y se manda, tal como la ha escrito el catalogador; sin_normal, los campos
+    que tiene que pasar el modelo a escritura normal (escritos enteros en mayusculas, sin version normal o con una
+    provisional): hasta que conteste, en normal va una provisional."""
+    limpio = lambda c: " ".join(str(datos.get(c) or "").split())
+    antes = ficha.get("normal") or {}
+    provisionales = ficha.get("normal_provisional") or []
+    campos = {"ENVIO": limpio("ENVIO") or " ".join((ficha.get("ENVIO") or "").split())}
+    normal, sin_normal = {}, []
+    for c in ("NAME", "COMMENT", "RESTRICCIONES"):
+        escrito = limpio(c)
+        guardado = " ".join((ficha.get(c) or "").split())
+        if not escrito or escrito in (guardado, " ".join((antes.get(c) or "").split())):      # sin tocar
+            campos[c] = guardado
+            normal[c] = "" if c in provisionales else antes.get(c) or ""
+        else:
+            campos[c] = normalizar_texto(escrito)
+            normal[c] = escrito if escrito != escrito.upper() else ""
+        if not normal[c] and campos[c]:
+            sin_normal.append(c)
+    if not campos["RESTRICCIONES"]:
+        campos["RESTRICCIONES"], normal["RESTRICCIONES"] = "SIN AVISO", "Sin aviso"
+    if sin_normal:                        # mientras contesta el modelo (o si no contesta), sin el
+        reserva, _ = version_normal(campos, antes)
+        normal.update({c: reserva[c] for c in sin_normal})
+    return campos, normal, sin_normal
+
+
 @app.post("/api/fichas/{id_lote}/{id_ficha}/buena")
 async def aprobar(id_lote: str, id_ficha: str, request: Request):
     """Aprueba la ficha tal cual o con las correcciones que vengan en el cuerpo."""
@@ -1911,16 +1931,12 @@ async def aprobar(id_lote: str, id_ficha: str, request: Request):
         ficha = next((f for f in lote["fichas"] if f["id"] == id_ficha), None) if lote else None
         if ficha is None:
             raise HTTPException(404, "No existe esa ficha")
-        campos = {c: " ".join(str(datos.get(c) or ficha.get(c) or "").split()) for c in CAMPOS}
-        if not campos["RESTRICCIONES"]:
-            campos["RESTRICCIONES"] = "SIN AVISO"
+        campos, normal, sin_normal = _corregida(ficha, datos)
         try:
             n, aviso = anadir_ejemplo(campos)
         except ValueError as e:
             raise HTTPException(400, str(e))
-        rehacer_normal = any(ficha.get(c) != campos[c] for c in CAMPOS)
-        if rehacer_normal:
-            ficha["normal"] = None                  # el texto ha cambiado: la version normal ya no vale
+        ficha["normal"], ficha["normal_provisional"] = normal, sin_normal
         for c in CAMPOS:
             ficha[c] = campos[c]
         ficha["aprobada"] = True
@@ -1931,9 +1947,9 @@ async def aprobar(id_lote: str, id_ficha: str, request: Request):
     log(f"Ficha aprobada: {campos['ENVIO'][:50]} (total {n})")
     # si se ha corregido, se estudia la correccion por si enseña una regla (Reglas → Sugerencias)
     aprendiendo = aprender.encolar(borrador, campos, campos["ENVIO"])
-    # y la version en minusculas se rehace con el texto corregido, para quien la recibe asi
-    if rehacer_normal and quiere_normal():
-        threading.Thread(target=WORKER.normalizar_ficha, args=(ficha,), daemon=True).start()
+    # lo que se ha escrito todo en mayusculas lo pasa el modelo a escritura normal (con sus nombres propios)
+    if sin_normal:
+        threading.Thread(target=WORKER.normalizar_ficha, daemon=True, args=(ficha,)).start()
     # sus fotogramas pasan a ser ejemplo de su tipo de acto (entrenar_escenas.py los recoge)
     try:
         copiados, motivo = guardar_para_entrenar(foto, campos)
@@ -1955,7 +1971,8 @@ def normalizar(id_lote: str, id_ficha: str):
         if ficha is None or ficha["estado"] != "hecha":
             raise HTTPException(404, "No existe esa ficha o todavia no esta hecha")
     if not WORKER.normalizar_ficha(ficha):
-        raise HTTPException(502, "El modelo no ha devuelto la version normal; prueba de nuevo")
+        raise HTTPException(502, "El servicio de redacción no ha contestado, así que la ficha se queda como estaba. "
+                                 "Espera unos minutos y vuelve a pulsar «Pasar a texto normal».")
     return {"normal": ficha["normal"], "avisos": ficha["avisos"]}
 
 

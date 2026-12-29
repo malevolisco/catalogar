@@ -62,7 +62,6 @@ CFG = {
     "openai_max_tokens": 6000,            # los modelos que razonan gastan parte en pensar antes de escribir
     "acortar_comment": True,
     "reglas": "reglas.md",                # fichero de reglas a usar (reglas.md o reglas_ligeras.md)
-    "generar_normal": True,               # pedir en la misma llamada la version en escritura normal
     "miniaturas": 0,                      # fotogramas que se adjuntan al modelo (0 = ninguno)
     "escenas": True,                      # clasificador local de escenas, si esta entrenado
     "escenas_umbral": 0.6,                # parte minima de fotogramas que votan por la misma clase
@@ -163,18 +162,17 @@ def _reglas():
     base = criterio_vigente()
     # la version en escritura normal se pide aqui, con el resto de instrucciones fijas (va en la parte
     # cacheada de la API y no contradice el "devuelve solo estas lineas" del preambulo)
-    if CFG.get("generar_normal", True):
-        base += (
-            "\n\n=== VERSION EN ESCRITURA NORMAL ===\n\n"
-            "Despues de las tres lineas, y solo despues, anade estas tres con el MISMO texto de NAME, COMMENT y "
-            "RESTRICCIONES pasado a escritura normal del español: mayuscula solo al inicio de frase y en nombres propios "
-            "(personas, lugares, instituciones, obras), minusculas en el resto, tildes y dieresis correctas, siglas en "
-            "mayusculas (EEUU, ONU, OTAN, UE, AP, RTVE). En NAME_NORMAL, el pais inicial y la primera palabra tras el "
-            "con mayuscula inicial (Francia Enfrentamientos policía con manifestantes en plaza de la Bastilla). "
-            "Prohibido cambiar, añadir, quitar o reordenar palabras, cifras o "
-            "signos: solo cambian mayusculas, minusculas y tildes.\n"
-            "NAME_NORMAL: ...\nCOMMENT_NORMAL: ...\nRESTRICCIONES_NORMAL: ...\n"
-        )
+    base += (
+        "\n\n=== VERSION EN ESCRITURA NORMAL ===\n\n"
+        "Despues de las tres lineas, y solo despues, anade estas tres con el MISMO texto de NAME, COMMENT y "
+        "RESTRICCIONES pasado a escritura normal del español: mayuscula solo al inicio de frase y en nombres propios "
+        "(personas, lugares, instituciones, obras), minusculas en el resto, tildes y dieresis correctas, siglas en "
+        "mayusculas (EEUU, ONU, OTAN, UE, AP, RTVE). En NAME_NORMAL, el pais inicial y la primera palabra tras el "
+        "con mayuscula inicial (Francia Enfrentamientos policía con manifestantes en plaza de la Bastilla). "
+        "Prohibido cambiar, añadir, quitar o reordenar palabras, cifras o "
+        "signos: solo cambian mayusculas, minusculas y tildes.\n"
+        "NAME_NORMAL: ...\nCOMMENT_NORMAL: ...\nRESTRICCIONES_NORMAL: ...\n"
+    )
     return base
 
 
@@ -1298,7 +1296,7 @@ catalogador los copia uno a uno en el video de MediaCentral. Sigues las REGLAS D
 demas (vocabulario, nombres en español y transliteracion, cargos, descriptores de lo hablado, restricciones), el CRITERIO
 DE CATALOGACION que va al final; su formato de NAME, COMMENT y RESTRICCIONES no se aplica aqui.
 Escribe siempre PAIS y CIUDAD de cada localizador: el programa quita los que no cambian, pone la fecha
-("3 DE NOVIEMBRE DE 2026" o "FECHA RECIENTE SIN ESPECIFICAR"), la numeracion y la linea RESTRICCIONES del pie.
+("3 de noviembre de 2026" o "Fecha reciente sin especificar"), la numeracion y la linea Restricciones del pie.
 - PAIS y CIUDAD: los de la dateline del plano, en español; la region de la ciudad entre parentesis si hace falta
   (SAN DIEGO (CALIFORNIA)). Si la dateline no es un lugar (INTERNET, GRAFICOS, EN EL AIRE, EN EL MAR, ESPACIO EXTERIOR,
   UBICACION DESCONOCIDA, SEDE DE NACIONES UNIDAS), va en CIUDAD y el PAIS vacio.
@@ -1329,42 +1327,41 @@ planos y las declaraciones; el STORY solo da contexto. Devuelve una linea por lo
 PLANO|PAIS|CIUDAD|FECHA|TEXTO|RESTRICCION
 PLANO: el numero de la agencia si los numera, si no vacio. FECHA: la de su dateline en DD/MM/AAAA, o RECIENTE si la
 agencia no la concreta ("Recent"). Si no hay nada que marcar, devuelve NINGUNO."""
-LOCALIZADORES_MINUSCULA = """FORMA EN MINUSCULA (la ha pedido el catalogador para este envio; manda sobre lo que digan las
+LOCALIZADORES_MINUSCULA = """FORMA EN MINUSCULA (los localizadores van siempre asi; manda sobre lo que digan las
 reglas y el criterio de mayusculas y tildes): escribe PAIS, CIUDAD, TEXTO y RESTRICCION en español normal, en minuscula
 con sus tildes y su Ñ, con mayuscula al principio de cada TEXTO y en los nombres propios (personas, lugares,
 organizaciones, obras), y las siglas en mayusculas (ONU, OTAN, UE). Lo demas no cambia: el mismo contenido, el mismo
 vocabulario y las mismas formulas, solo que bien escritas en minuscula.
 Ej.: Ucrania|Kiev|Declaraciones de Volodímir Zelenski, presidente de Ucrania, sobre el ataque|No usar en Rusia"""
 LOCALIZADOR_RE = re.compile(r"^\s*(\d{1,3}(?:\s*-\s*\d{1,3})?|-)?\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]+)\|?([^|]*)$")
-LOCALIZADORES_VERSION = 5            # sube cuando cambia como se sacan: las fichas hechas con otra se rehacen
+LOCALIZADORES_VERSION = 6            # sube cuando cambia como se sacan: las fichas hechas con otra se rehacen
 MIN_TEXTO_LOCALIZADORES = 80         # menos no es la ficha de la agencia (un titular suelto): no se gasta la llamada
-MESES_LETRA = ("ENERO FEBRERO MARZO ABRIL MAYO JUNIO JULIO AGOSTO SEPTIEMBRE OCTUBRE NOVIEMBRE DICIEMBRE").split()
+MESES_LETRA = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre").split()
 FECHA_RECIENTE = "RECIENTE"          # la agencia no da la fecha ("Recent")
 
 
-def fecha_en_letra(fecha, minuscula=False):
-    """03/11/2026 -> 3 DE NOVIEMBRE DE 2026 (el mes en letra; Adrian, 11 nov); RECIENTE -> FECHA RECIENTE SIN
-    ESPECIFICAR. "" si no es una fecha. minuscula: 3 de noviembre de 2026 / Fecha reciente sin especificar."""
+def fecha_en_letra(fecha):
+    """03/11/2026 -> 3 de noviembre de 2026 (el mes en letra; Adrian, 11 nov); RECIENTE -> Fecha reciente sin
+    especificar. "" si no es una fecha."""
     if (fecha or "").strip().upper() == FECHA_RECIENTE:
-        return "Fecha reciente sin especificar" if minuscula else "FECHA RECIENTE SIN ESPECIFICAR"
+        return "Fecha reciente sin especificar"
     m = re.match(r"^\s*(\d{1,2})/(\d{1,2})/(\d{4})\s*$", fecha or "")
     if not m or not (1 <= int(m.group(1)) <= 31 and 1 <= int(m.group(2)) <= 12):
         return ""
-    texto = f"{int(m.group(1))} DE {MESES_LETRA[int(m.group(2)) - 1]} DE {m.group(3)}"
-    return texto.lower() if minuscula else texto
+    return f"{int(m.group(1))} de {MESES_LETRA[int(m.group(2)) - 1]} de {m.group(3)}"
 
 
-def _limpiar_minuscula(texto):
-    """Lo que normalizar() hace en las fichas, sin pasar a mayusculas ni quitar tildes (forma en minuscula)."""
+def _limpiar_localizador(texto):
+    """Lo que normalizar() hace en las fichas, sin pasar a mayusculas ni quitar tildes."""
     texto = " ".join((texto or "").split())
     while re.search(r"(\d)\.(\d{3})(?!\d)", texto):
         texto = re.sub(r"(\d)\.(\d{3})(?!\d)", r"\1\2", texto)
     return texto
 
 
-def _system_localizadores(mecanica, minuscula=False):
-    """Forma comun + mecanica (por planos o libre) + las reglas de localizadores de Adrian + el criterio vigente (+ la
-    forma en minuscula, al final para que mande, si se ha pedido)."""
+def _system_localizadores(mecanica):
+    """Forma comun + mecanica (por planos o libre) + las reglas de localizadores de Adrian + el criterio vigente + la
+    forma en minuscula, al final para que mande."""
     try:
         reglas = REGLAS_LOCALIZADORES_PATH.read_text(encoding="utf-8")
     except OSError:
@@ -1377,7 +1374,7 @@ def _system_localizadores(mecanica, minuscula=False):
             + ("\n\n=== REGLAS DE LOCALIZADORES (de Adrian; solo para localizadores) ===\n\n" + reglas if reglas else "")
             + ("\n\n=== CRITERIO DE CATALOGACION (referencia: lengua, nombres, descriptores, restricciones) ===\n\n"
                + criterio_txt if criterio_txt else "")
-            + ("\n\n=== " + LOCALIZADORES_MINUSCULA if minuscula else ""))
+            + "\n\n=== " + LOCALIZADORES_MINUSCULA)
 
 
 MESES_EN = {m: i for i, nombres in enumerate(
@@ -1500,10 +1497,9 @@ def _rango(id_, items):
     return dentro
 
 
-def _leer_respuesta_items(respuesta, items, minuscula=False):
+def _leer_respuesta_items(respuesta, items):
     """[(indices de items, (pais, ciudad, texto, restriccion) o None si NO)] en el orden de la respuesta, y cuantas
     lineas con | no se han podido leer."""
-    limpiar = _limpiar_minuscula if minuscula else normalizar
     leidas, raras = [], 0
     for linea in (respuesta or "").replace("```", "\n").splitlines():
         if "|" not in linea:
@@ -1513,7 +1509,7 @@ def _leer_respuesta_items(respuesta, items, minuscula=False):
         if not indices:
             raras += 1
             continue
-        campos = [limpiar(c).strip(" .-") for c in m.group(2).split("|")]
+        campos = [_limpiar_localizador(c).strip(" .-") for c in m.group(2).split("|")]
         if campos and campos[0].upper() == "NO" and not any(campos[1:]):
             leidas.append((indices, None))
             continue
@@ -1538,16 +1534,16 @@ def _guardar_respuesta(numero, texto):
         pass
 
 
-def _componer_lineas(lineas, minuscula=False):
+def _componer_lineas(lineas):
     """[{"plano", "pais", "ciudad", "fecha" (DD/MM/AAAA o RECIENTE), "texto", "restriccion"}] en orden -> los
-    localizadores: PAIS. CIUDAD. FECHA. TEXTO. [RESTRICCION.] sin lo que no cambia respecto al anterior (una dateline que
-    no es un lugar va sin pais, y el siguiente vuelve a decir el suyo), y al final el pie RESTRICCIONES."""
+    localizadores: País. Ciudad. Fecha. Texto. [Restricción.] sin lo que no cambia respecto al anterior (una dateline que
+    no es un lugar va sin pais, y el siguiente vuelve a decir el suyo), y al final el pie «Restricciones:»."""
     salida, antes = [], {"pais": None, "ciudad": None, "fecha": None}
     for x in lineas:
         pais, ciudad, restriccion = x["pais"], x["ciudad"], x["restriccion"]
         if restriccion.upper().startswith("SIN AVISO"):
             restriccion = ""
-        fecha = fecha_en_letra(x["fecha"], minuscula)
+        fecha = fecha_en_letra(x["fecha"])
         partes = []
         if pais and pais != antes["pais"]:
             partes.append(pais)
@@ -1563,13 +1559,12 @@ def _componer_lineas(lineas, minuscula=False):
         salida.append(item)
     if salida:
         vistas = list(dict.fromkeys(i["restriccion"] for i in salida if i.get("restriccion")))
-        pie = ("Restricciones: " + (" ".join(vistas) if vistas else "Sin aviso.")) if minuscula else \
-            ("RESTRICCIONES: " + (" ".join(vistas) if vistas else "SIN AVISO."))
+        pie = "Restricciones: " + (" ".join(vistas) if vistas else "Sin aviso.")
         salida.append({"plano": "", "pie": True, "texto": pie})
     return salida
 
 
-def _componer(items, leidas, minuscula=False):
+def _componer(items, leidas):
     """Los localizadores en el orden del shotlist a partir de lo leido de la respuesta."""
     lineas = []
     for indices, dato in sorted((x for x in leidas if x[1]), key=lambda x: x[0][0]):
@@ -1579,25 +1574,24 @@ def _componer(items, leidas, minuscula=False):
         pais, ciudad, texto, restriccion = dato
         lineas.append({"plano": plano, "pais": pais, "ciudad": ciudad, "fecha": p0["fecha"], "texto": texto,
                        "restriccion": restriccion})
-    return _componer_lineas(lineas, minuscula)
+    return _componer_lineas(lineas)
 
 
-def localizadores(datos, timeout=None, minuscula=False):
-    """Los localizadores del envio: ([{"plano": "3", "texto": "UCRANIA. KIEV. 12 DE OCTUBRE DE 2026. ..."}, ...,
-    {"plano": "", "pie": True, "texto": "RESTRICCIONES: SIN AVISO."}], avisos).
+def localizadores(datos, timeout=None):
+    """Los localizadores del envio: ([{"plano": "3", "texto": "Ucrania. Kiev. 12 de octubre de 2026. ..."}, ...,
+    {"plano": "", "pie": True, "texto": "Restricciones: Sin aviso."}], avisos), siempre en minuscula bien escrita.
     El codigo parte el shotlist en planos (con su dateline: lugar, fecha, restriccion) y junta los testimonios de
     ciudadanos seguidos; el modelo redacta con las reglas de localizadores de Adrian y puede juntar planos seguidos, pero
     cada plano tiene que quedar en un localizador o como NO (los totales nunca). Se comprueba que estan todos: los que
-    faltan se piden otra vez y, si siguen faltando, se avisa. Sin planos numerados, el metodo libre.
-    minuscula: el catalogador los quiere en minuscula bien escrita (con tildes y mayusculas en los nombres propios)."""
+    faltan se piden otra vez y, si siguen faltando, se avisa. Sin planos numerados, el metodo libre."""
     texto_agencia = (datos.get("texto") or "").strip()
     if len(texto_agencia) < MIN_TEXTO_LOCALIZADORES:
         return [], []
     planos = shotlist_planos(texto_agencia)
     if not planos:
-        return _localizadores_libre(datos, texto_agencia, timeout, minuscula), []
+        return _localizadores_libre(datos, texto_agencia, timeout), []
     items = _items_localizadores(planos)
-    system = _system_localizadores(LOCALIZADORES_SYSTEM, minuscula)
+    system = _system_localizadores(LOCALIZADORES_SYSTEM)
     cabecera = (f"ENVIO: {datos.get('agencia', '')} {datos.get('numero', '')}, fecha {datos.get('fecha', '')}\n"
                 f"TITULAR: {datos.get('headline', '')}\n\n")
     obligatorio = {i for i, it in enumerate(items) if it["tipo"] != "plano"}
@@ -1607,7 +1601,7 @@ def localizadores(datos, timeout=None, minuscula=False):
         lista = [items[i] for i in pendientes]
         respuesta = llamar_modelo(system, cabecera + "PLANOS:\n" + _prompt_items(lista), timeout=timeout)
         respuestas.append(respuesta or "")
-        nuevas, malas = _leer_respuesta_items(respuesta, items, minuscula)
+        nuevas, malas = _leer_respuesta_items(respuesta, items)
         raras += malas
         for indices, dato in nuevas:
             if any(i in cubiertos or i not in pendientes for i in indices):
@@ -1625,25 +1619,24 @@ def localizadores(datos, timeout=None, minuscula=False):
                       + ": el servicio de redacción no los ha devuelto. Ponlos a mano o vuelve a subir la lista.")
     if pendientes or raras:
         _guardar_respuesta(datos.get("numero"), "\n\n---\n\n".join(respuestas))
-    return _componer(items, leidas, minuscula), avisos
+    return _componer(items, leidas), avisos
 
 
-def _localizadores_libre(datos, guion, timeout=None, minuscula=False):
+def _localizadores_libre(datos, guion, timeout=None):
     """Metodo libre (texto sin planos numerados): el modelo da PLANO|PAIS|CIUDAD|FECHA|TEXTO|RESTRICCION."""
     user = (f"ENVIO: {datos.get('agencia', '')} {datos.get('numero', '')}, fecha {datos.get('fecha', '')}\n"
             f"TITULAR: {datos.get('headline', '')}\n\nSHOTLIST:\n{guion[:12000]}")
-    respuesta = llamar_modelo(_system_localizadores(LOCALIZADORES_LIBRE_SYSTEM, minuscula), user, timeout=timeout)
-    limpiar = _limpiar_minuscula if minuscula else normalizar
+    respuesta = llamar_modelo(_system_localizadores(LOCALIZADORES_LIBRE_SYSTEM), user, timeout=timeout)
     lineas = []
     for linea in (respuesta or "").replace("```", "\n").splitlines():
         m = LOCALIZADOR_RE.match(linea)
         if not m:
             continue
-        plano, pais, ciudad, fecha, texto, restriccion = (limpiar(x or "").strip(" .-") for x in m.groups())
+        plano, pais, ciudad, fecha, texto, restriccion = (_limpiar_localizador(x or "").strip(" .-") for x in m.groups())
         if texto:
             lineas.append({"plano": plano.replace(" ", ""), "pais": pais, "ciudad": ciudad, "fecha": fecha,
                            "texto": texto, "restriccion": restriccion})
-    return _componer_lineas(lineas, minuscula)
+    return _componer_lineas(lineas)
 
 
 def planos_reales(texto):
@@ -2043,7 +2036,7 @@ def redactar(ficha, model=None, extra_args=None, timeout=None, acortar=None):
                           "(si lo pide con otras palabras, añadelo a mano)")
     # el tipo de acto que dice la ficha frente al del shotlist y al de la imagen
     avisos += comparar_acto(ficha, campos, imagen)
-    # version en escritura normal generada en la misma llamada (generar_normal): palabra a palabra, las que
+    # version en escritura normal generada en la misma llamada: palabra a palabra, las que
     # el modelo cambio se pasan a minuscula sin el; nunca queda un campo en mayusculas
     propuesta = {c: campos.pop(c + "_NORMAL", "") for c in ("NAME", "COMMENT", "RESTRICCIONES")}
     if any(propuesta.values()):

@@ -632,10 +632,6 @@
 <header class="cabecera">
   <h1 id="titulo-vista">Fichas</h1>
   <div class="herramientas">
-    <select id="modo" aria-label="Cómo se muestran y se copian las fichas">
-      <option value="mayusculas">MAYÚSCULAS</option>
-      <option value="normalizado">Texto normal</option>
-    </select>
     <button class="b mini" id="comprobar-sesion">Comprobar sesión</button>
     <button class="b mini" id="abrir-sesion">Iniciar sesión agencias</button>
     <button class="b mini principal oculto" id="sesion-lista">Ya he iniciado sesión</button>
@@ -658,7 +654,6 @@
           <input type="text" id="fecha" placeholder="06/09/2026" inputmode="numeric">
           <p class="pista">Opcional</p>
           <label class="casilla" style="margin-top:6px" title="Saca también los localizadores de todos los envíos (se ven en la pestaña Localizadores; por correo solo le llegan a Adrián). Sin marcar, solo los de las filas de la lista que piden «TRATAR AGENCIA CON LOCALIZADORES»."><input type="checkbox" id="con-locs"> Con localizadores</label>
-          <label class="casilla" style="margin-top:6px" title="Los localizadores salen en minúscula, con sus tildes y con mayúscula en los nombres propios. Sin marcar, en mayúsculas, como siempre. Con números de envío, marcarla ya pide los localizadores. Con una lista, vale para las filas que los piden (o para todas, con «Con localizadores»)."><input type="checkbox" id="locs-minuscula"> Localizadores en minúscula</label>
           <label class="casilla" style="margin-top:6px" title="Por defecto, un envío que ya está catalogado en otro lote se copia tal cual, sin volver a la agencia ni al modelo. Marca esto para rehacerlo."><input type="checkbox" id="rehacer"> Rehacer las ya hechas</label>
         </div>
         <button class="b principal" id="enviar-numeros">Catalogar</button>
@@ -738,6 +733,7 @@
   <!-- ---- fichas aprobadas ---- -->
   <section id="vista-aprobadas" class="oculto">
     <p class="pista" style="margin:0 0 14px">Estas fichas sirven de modelo. En cada envío entran solo las más parecidas a él (8, se cambia en Admin → Ajustes). Se revisan solas: las repetidas dejan de entrar y las que chocan con el criterio de ahora entran solo si no hay otra igual de parecida.</p>
+    <p class="pista" style="margin:0 0 14px">Aquí se guardan en mayúsculas porque así aprende el programa. Para copiar o mandar una ficha, usa la pestaña Fichas.</p>
     <div class="barra-herr" id="salud-barra"></div>
     <div id="lista-aprobadas"></div>
   </section>
@@ -944,7 +940,7 @@
         <h2>Agenda de documentalistas</h2>
         <p class="pista" style="margin:0 0 10px">Usuario de MediaCentral: el de la columna Catalogador de las listas (por ejemplo I23785); varios, separados por comas.</p>
         <div class="envoltura-tabla"><table class="tabla" id="tabla-agenda">
-          <thead><tr><th>Nombre</th><th>Correo</th><th>Usuario MediaCentral</th><th>Formal</th><th>Fichas en</th><th></th></tr></thead>
+          <thead><tr><th>Nombre</th><th>Correo</th><th>Usuario MediaCentral</th><th>Formal</th><th></th></tr></thead>
           <tbody></tbody>
         </table></div>
         <div style="margin-top:10px"><button class="b mini" id="agenda-anadir">Añadir persona</button></div>
@@ -1014,7 +1010,7 @@
   const seleccion = new Map();        // "lote|ficha" -> {lote, ficha}
   let agendaNombres = [], hayCopia = false, filtro = "";
   let agenda = {}, formales = [], copiaDir = "";          // para saber el tono de cada destino
-  let reloj = null, modo = "mayusculas", modoFijado = false, ultima = "";
+  let reloj = null, ultima = "";
   let loginVisto = false;
 
   // ---------------------------------------------------------------- red
@@ -1228,16 +1224,9 @@
   subnav("subnav-reglas", "reglas-", s => { subReglas = s; if (s === "base") pedirCriterio(); else if (s === "sugerencias") pedirSugerencias(); else pedirReglas(); });
   subnav("subnav-admin", "admin-", s => { subAdmin = s; abrirAdmin(); });
 
-  // ---------------------------------------------------------------- modo de presentación
-  try { const g = localStorage.getItem("catalogar_modo"); if (g) { modo = g; modoFijado = true; } } catch (e) {}
-  $("modo").value = modo;
-  $("modo").addEventListener("change", () => {
-    modo = $("modo").value; modoFijado = true;
-    try { localStorage.setItem("catalogar_modo", modo); } catch (e) {}
-    ultima = ""; refrescar();
-  });
+  // ---------------------------------------------------------------- las fichas se ven y se copian en escritura normal
   function ver(f, c) {
-    if (c !== "ENVIO" && modo === "normalizado" && f.normal && f.normal[c]) return f.normal[c];
+    if (c !== "ENVIO" && f.normal && f.normal[c]) return f.normal[c];
     return f[c] || "";
   }
 
@@ -1264,7 +1253,7 @@
     if (!texto) { avisar("Escribe al menos un número de envío.", true); $("numeros").focus(); return; }
     $("enviar-numeros").disabled = true;
     try {
-      const r = await api("POST", "/api/lotes/numeros", { texto, fecha: $("fecha").value, reparto: $("reparto").value, formal: $("reparto-formal").checked, rehacer: $("rehacer").checked, localizadores: $("con-locs").checked, localizadores_minuscula: $("locs-minuscula").checked });
+      const r = await api("POST", "/api/lotes/numeros", { texto, fecha: $("fecha").value, reparto: $("reparto").value, formal: $("reparto-formal").checked, rehacer: $("rehacer").checked, localizadores: $("con-locs").checked });
       let mensaje = (r.fichas === 1 ? "Un envío en cola" : r.fichas + " envíos en cola") + " (" + r.agencias + ")"
         + (r.lotes > 1 ? ", en " + r.lotes + " lotes." : ".");
       if (r.ignorados.length) mensaje += " Ignorado: " + r.ignorados.join("; ") + ".";
@@ -1282,7 +1271,6 @@
     fd.append("formal", $("reparto-formal").checked ? "1" : "");
     fd.append("rehacer", $("rehacer").checked ? "1" : "");
     fd.append("localizadores", $("con-locs").checked ? "1" : "");
-    fd.append("localizadores_minuscula", $("locs-minuscula").checked ? "1" : "");
     fd.append("fecha", $("fecha").value);
     $("enviar-lista").disabled = true;
     try {
@@ -1333,11 +1321,8 @@
     $("sesion-lista").classList.toggle("oculto", !enLogin);
     $("abrir-sesion").classList.toggle("oculto", enLogin);
 
-    if (!modoFijado && d.presentacion && d.presentacion !== modo) {
-      modo = d.presentacion; $("modo").value = modo; ultima = "";
-    }
     if (editando.size) return;
-    const firma = JSON.stringify(d.lotes) + modo;
+    const firma = JSON.stringify(d.lotes);
     if (firma === ultima) return;
 
     $("sin-lotes").classList.toggle("oculto", d.lotes.length > 0);
@@ -1477,7 +1462,8 @@
     if (f.estado !== "hecha") { div.innerHTML = titular; return div; }
     div.dataset.clave = claveSel(lote, f);
 
-    const faltaNormal = modo === "normalizado" && !f.normal;
+    const provisional = f.normal && (f.normal_provisional || []).length > 0;
+    const faltaNormal = !f.normal || provisional;
     // uno o dos fotogramas del video al lado (solo si Catalogator abrio la web de la agencia); al pulsar, en grande
     const fotos = Array.from({ length: Math.min(2, f.miniaturas_n || 0) }, (_, i) => {
       const url = `/api/miniatura/${encodeURIComponent(lote.id)}/${encodeURIComponent(f.id)}/${i}?v=${encodeURIComponent(f.miniaturas_v || "")}`;
@@ -1493,7 +1479,7 @@
       + (fotos ? `<div class="cuerpo-ficha"><div class="campos">${campos}</div><div class="fotos-ficha">${fotos}</div></div>` : campos)
       + (f.alerta ? `<div class="notas alerta"><p>${esc(f.alerta)}</p></div>` : "")
       + ((f.avisos || []).length ? `<div class="notas">${f.avisos.map(a => `<p>${esc(a)}</p>`).join("")}</div>` : "")
-      + (faltaNormal ? `<div class="notas"><p>Sin versión en texto normal todavía; se muestra en mayúsculas.</p></div>` : "")
+      + (faltaNormal ? `<div class="notas"><p>${provisional ? "Puede tener nombres propios en minúscula o sin tilde." : "Esta ficha todavía está en mayúsculas."} Pulsa «Pasar a texto normal».</p></div>` : "")
       + (f.con_localizadores ? `<div class="notas"><p><a href="#localizadores/${esc(lote.id)}/${esc(f.id)}" data-locs>Ver localizadores${(f.localizadores || []).filter(x => !x.pie).length ? " (" + f.localizadores.filter(x => !x.pie).length + ")" : ""}</a></p></div>` : "")
       + `<div class="acciones-ficha">
            <button class="b mini" data-copiar>Copiar las cuatro líneas</button>
@@ -1517,7 +1503,7 @@
     div.querySelector("[data-locs]")?.addEventListener("click", e => { e.preventDefault(); verLocalizadores(lote.id, f.id); });
     div.querySelector("[data-normal]")?.addEventListener("click", async e => {
       e.target.disabled = true;
-      avisar("Pidiendo la versión en texto normal…");
+      avisar("Pasando la ficha a texto normal…");
       try { await api("POST", `/api/fichas/${lote.id}/${f.id}/normalizar`); ultima = ""; refrescar(); }
       catch (err) { avisar(err.message, true); e.target.disabled = false; }
     });
@@ -1536,18 +1522,12 @@
       const c = campo.querySelector(".nombre-campo").textContent;
       campo.innerHTML = `<span class="nombre-campo">${c}</span><textarea data-campo="${c}"></textarea>`;
       const t = campo.querySelector("textarea");
-      t.value = f[c] || "";                       // se corrige siempre sobre la versión en mayúsculas
+      t.value = ver(f, c);                        // se corrige lo que se ve
       t.style.height = Math.min(260, Math.max(48, t.value.length / 1.6)) + "px";
     });
     const acciones = div.querySelector(".acciones-ficha");
     acciones.innerHTML = `<button class="b mini principal" data-guardar>Guardar y aprobar</button>
                           <button class="b mini" data-cancelar>Cancelar</button>`;
-    if (modo === "normalizado") {
-      const n = document.createElement("div");
-      n.className = "notas";
-      n.innerHTML = "<p>Se corrige sobre la versión en mayúsculas, que es la que se guarda.</p>";
-      acciones.before(n);
-    }
     acciones.querySelector("[data-guardar]").addEventListener("click", () => {
       const nuevos = {};
       div.querySelectorAll("textarea[data-campo]").forEach(t => nuevos[t.dataset.campo] = t.value);
@@ -2135,7 +2115,7 @@
       return `<details class="fila fila-loc" id="loc-${esc(lote)}-${esc(f.id)}" data-clave="${esc(clave)}" ${locsDesplegados.has(clave) ? "open" : ""}>
         <summary>
           <span class="envio">${esc(f.etiqueta)}</span>
-          <span class="origen">${esc(f.NAME || f.headline || "")}</span>
+          <span class="origen">${esc(ver(f, "NAME") || f.headline || "")}</span>
           <span class="marca-estado">${esc(resumen)}${creado ? " · " + esc(creado) : ""}</span>
         </summary>
         <div class="cuerpo-loc">
@@ -2409,7 +2389,7 @@
       hechas && `Thriller: ${plural(hechas, "ficha hecha", "fichas hechas")} y ninguna ha pulsado este botón.`,
       aprobadas && `Don't Stop 'Til You Get Enough: ${plural(aprobadas, "ficha aprobada", "fichas aprobadas")} en pantalla.`,
       reglasMias.length && `Smooth Criminal: ${plural(reglasMias.length, "regla tuya", "reglas tuyas")} vigilando el criterio.`,
-      `Black or White: todo en MAYÚSCULAS… menos lo de Javier.`,
+      `Black or White: se acabaron las MAYÚSCULAS, ahora todo en texto normal.`,
       `Man in the Mirror: quien pulsa el botón prohibido eres tú.`,
       d.trabajando ? `Rock with You: ahora mismo se está redactando ${d.trabajando}.` : `Remember the Time: la cola está tranquila.`,
     ].filter(Boolean);
@@ -2855,9 +2835,6 @@
         <td><input type="text" data-k="correo" value="${esc(p.correo)}" aria-label="Correo"></td>
         <td><input type="text" data-k="id" value="${esc(p.id)}" aria-label="Usuario de MediaCentral"></td>
         <td style="text-align:center"><input type="checkbox" data-k="formal" ${p.formal ? "checked" : ""} aria-label="Formal"></td>
-        <td><select data-k="presentacion" aria-label="Fichas en"><option value="">lo general</option>
-          <option value="mayusculas" ${p.presentacion === "mayusculas" ? "selected" : ""}>MAYÚSCULAS</option>
-          <option value="normalizado" ${p.presentacion === "normalizado" ? "selected" : ""}>texto normal</option></select></td>
         <td><button class="b mini riesgo" data-quitar aria-label="Quitar">Quitar</button></td></tr>`).join("");
     $("tabla-agenda").querySelectorAll("[data-quitar]").forEach(b => b.addEventListener("click", () => b.closest("tr").remove()));
   }
@@ -2867,7 +2844,7 @@
     return p;
   });
   $("agenda-anadir").addEventListener("click", () => {
-    pintarAgenda(leerAgenda().concat([{ nombre: "", correo: "", id: "", formal: false, presentacion: "" }]));
+    pintarAgenda(leerAgenda().concat([{ nombre: "", correo: "", id: "", formal: false }]));
     $("tabla-agenda").querySelector("tbody tr:last-child input").focus();
   });
   $("ajustes-guardar").addEventListener("click", async () => {

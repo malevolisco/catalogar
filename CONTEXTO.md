@@ -81,9 +81,14 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   RECENT de Reuters (21 dic, nota del equipo): RECENT en slug o "Recent footage..." -> situaciones "recent",
   meses_que_abarca() de las datelines -> pista "RESUMEN OCTUBRE A DICIEMBRE 2026"; criterio D4. Los de Ucrania y
   Oriente Medio no van a ARCA (se quedan en AP), pero se catalogan igual y sin aviso (Adrian).
-  Localizadores en minuscula (23 dic): casilla «Localizadores en minúscula» (locs-minuscula) -> ficha
-  localizadores_minuscula -> redactor.localizadores(minuscula=True): LOCALIZADORES_MINUSCULA al final del system,
-  sin normalizar(), fecha y pie en minuscula. Una hecha con la otra forma no se copia: se rehace.
+  Todo en escritura normal (29 dic, Adrian: «eliminamos todo en mayus for good», «con minusculas me refiero a texto
+  normalizado»): pagina, correos (Raspberry y nube), localizadores y MediaCentral, sin ajuste para volver. Fuera
+  presentacion, correo_presentacion(_personas), generar_normal, PERSONAS_NORMALIZADO y las casillas; si siguen en un
+  config.json no cuentan. Por dentro (validador, ejemplos.md, aprender, fichas.csv, consola y Excel) la ficha sigue en
+  mayusculas sin tildes. Localizadores: LOCALIZADORES_MINUSCULA siempre; version 6, los de antes se rehacen.
+  Corregir en el panel es sobre lo que se ve: servidor._corregida saca de ahi la version interna. Si el modelo no
+  contesta, la normal se hace sin el y queda apuntada en ficha["normal_provisional"] (campos): aviso, boton «Pasar a
+  texto normal» y se vuelve a pedir al mandarla por correo.
   Buzon (24 dic, Adrian: "quitame para todos EXCEPTO PARA MI, lo de que identifique el catalogador... responde
   solo a quien te envie el mail"; "A SILVIA TAMBIEN DEJASELO"): reparte_por_catalogador(p) = es_para_mi(remitente) o
   agenda en correo_reparten (defecto ["Silvia"], por nombre o primera palabra); si no, ninguna
@@ -123,7 +128,7 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   Los ID que faltan (o declaracion con NO) se piden otra vez una vez; si siguen faltando, aviso "Faltan los
   localizadores de los planos ..." y la respuesta cruda en debug/localizadores_<numero>.txt. Lectura tolerante
   ("8.", "|" de mas, ```). Sin planos numerados: el metodo libre de antes (LOCALIZADORES_LIBRE_SYSTEM).
-  El codigo compone "KIEV. DOCE DE OCTUBRE DE 2026. TEXTO. [RESTRICCION.]" (fecha_en_letra; el pais entre parentesis
+  El codigo compone "Kiev. 12 de octubre de 2026. Texto. [Restricción.]" (fecha_en_letra; el pais entre parentesis
   cuando cambia; restricciones con la tabla de la seccion 5 del criterio). ficha["localizadores_v"]=
   LOCALIZADORES_VERSION: una ficha hecha con otra version se rehace al subir la lista otra vez. Un fallo deja la
   ficha hecha con aviso.
@@ -150,12 +155,12 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   sin nombres pero con lo esencial, DECLARACIONES DE VOTANTES QUE DICEN QUE...) + LOCALIZADORES_SYSTEM (por planos:
   ID|PAIS|CIUDAD|TEXTO|RESTRICCION, rangos 6-8 para juntar planos seguidos, ID|NO solo imagen) o
   LOCALIZADORES_LIBRE_SYSTEM + reglas_localizadores.md + criterio_vigente() entero como referencia. El codigo compone
-  (_componer_lineas): PAIS. CIUDAD. FECHA. TEXTO. [RESTR.] quitando lo que no cambia (dateline que no es lugar: sin
-  pais y el siguiente lo repite), fecha "3 DE NOVIEMBRE DE 2026" (Adrian eligio dia en cifra) o "FECHA RECIENTE SIN
-  ESPECIFICAR" (dateline RECENT), y un item final {"pie": True, "texto": "RESTRICCIONES: ..."}; la restriccion del
+  (_componer_lineas): País. Ciudad. Fecha. Texto. [Restr.] quitando lo que no cambia (dateline que no es lugar: sin
+  pais y el siguiente lo repite), fecha "3 de noviembre de 2026" (Adrian eligio dia en cifra) o "Fecha reciente sin
+  especificar" (dateline RECENT), y un item final {"pie": True, "texto": "Restricciones: ..."}; la restriccion del
   plano en "restriccion" (negrita en el panel). Numero solo en el panel (Adrian: al copiar sin numero); en el
   correo a Adrian van sin numero, separados por una linea en blanco.
-  LOCALIZADORES_VERSION = 4.
+  LOCALIZADORES_VERSION = 6 (siempre en texto normal).
 - Casilla «Con localizadores» (11 nov, encima de «Rehacer las ya hechas»): /api/lotes/numeros (JSON localizadores)
   y /api/lotes/lista (Form localizadores) ponen con_localizadores a todas las fichas; sin ella, solo las filas con
   TRATAR AGENCIA CON LOCALIZADORES.
@@ -212,9 +217,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   arranca, restaurar_anterior() desde _anterior/ y VERSION_MALA para no reinstalarla. Pruebas: tests/ (pytest),
   pruebas.yml en cada PR y paso "Pruebas" en release.yml: si falla, no se publica.
 - Escritura normal (6 oct): `redactor.fusionar_normal` arma la version en minusculas palabra a palabra (lo que el modelo
-  cambia se pasa a minuscula sin el), nunca deja un campo en mayusculas. Javier recibe siempre en minusculas
-  (`config.PERSONAS_NORMALIZADO`, se puede anular en la agenda) y antes de mandar en minusculas se genera la version
-  normal si falta (`correo.ASEGURAR_NORMAL` = `Worker.asegurar_normal`); al aprobar con cambios se rehace sola.
+  cambia se pasa a minuscula sin el), nunca deja un campo en mayusculas. Antes de mandar se
+  genera la version normal si falta (`correo.ASEGURAR_NORMAL` = `Worker.asegurar_normal`).
 - Solo texto (6 oct, `agencias_solo_texto`): Network.setBlockedURLs en la pagina de trabajo (video, imagenes, letras,
   medidores; conserva la cache). Se quita al pedir login/antibot y si no hay fotogramas en la pagina.
 - Reuters por XML (6 oct, `reuters_xml`): en la ficha abierta se pulsa el boton XML (NewsML-G2) y `reuters_xml.py` saca

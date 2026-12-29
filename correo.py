@@ -234,25 +234,22 @@ def asunto_fichas(n, detalle="", formal=False):
     return base + (f" ({detalle})" if detalle else "")
 
 
-def presentacion_para(cfg, *claves):
-    """Modo de escritura del correo para un destinatario concreto.
+# ficha["normal_provisional"]: los campos de ficha["normal"] que se han hecho sin el modelo (no contestaba): valen para
+# salir del paso, pero se vuelven a pedir y, mientras, la ficha lo dice
+CAMPOS_NORMAL = ("NAME", "COMMENT", "RESTRICCIONES")
+AVISO_PROVISIONAL = ("Puede tener nombres propios en minúscula o sin tilde: el servicio de redacción no ha contestado al "
+                     "pasarla a texto normal. Repásala antes de usarla.")
 
-    Manda la excepcion de "correo_presentacion_personas" (se busca por nombre de la agenda, por
-    direccion completa o por la parte anterior a la arroba, sin distinguir tildes ni mayusculas);
-    si esa persona no figura, se usa el general de "correo_presentacion".
 
-        "correo_presentacion": "mayusculas",
-        "correo_presentacion_personas": { "javier": "normalizado" }
+def falta_normal(ficha):
+    """True si la ficha no tiene version normal o alguno de sus campos es provisional."""
+    return not ficha.get("normal") or bool(ficha.get("normal_provisional"))
 
-    El dia que minusculas pase a ser lo normal, basta con poner "correo_presentacion":
-    "normalizado" y vaciar la lista de excepciones."""
-    por_persona = cfg.get("correo_presentacion_personas") or {}
-    if por_persona:
-        buscar = _claves(*claves)
-        for clave, modo in por_persona.items():
-            if _norm(clave) in buscar:
-                return modo or cfg.get("correo_presentacion", "mayusculas")
-    return cfg.get("correo_presentacion", "mayusculas")
+
+def avisos_de(ficha):
+    """Los AVISOS de la ficha, con el de la version provisional si lo es."""
+    provisional = ficha.get("normal") and ficha.get("normal_provisional")
+    return list(ficha.get("avisos") or []) + ([AVISO_PROVISIONAL] if provisional else [])
 
 
 # servidor.py lo sustituye por uno que pide la version normal al modelo; este es el de reserva, sin modelo
@@ -261,14 +258,10 @@ def _asegurar_normal_local(fichas):
     for f in fichas:
         if not f.get("normal"):
             f["normal"], _ = version_normal(f, {})
+            f["normal_provisional"] = list(CAMPOS_NORMAL)
 
 
 ASEGURAR_NORMAL = _asegurar_normal_local
-
-
-def hay_excepcion_normalizada(cfg):
-    """True si alguna persona tiene excepcion a escritura normal (para saber si hace falta generarla)."""
-    return any((m or "") == "normalizado" for m in (cfg.get("correo_presentacion_personas") or {}).values())
 
 
 def analizar_reparto(texto, agenda, copia):
@@ -338,32 +331,33 @@ def repartir(fichas, reglas):
 
 
 # ====================================================================== correo
-def _ver(f, c, modo):
-    """Texto de un campo segun el modo: 'normalizado' usa la version en escritura normal si la ficha la tiene."""
-    if c != "ENVIO" and modo == "normalizado" and f.get("normal") and f["normal"].get(c):
+def _ver(f, c):
+    """Texto de un campo en escritura normal (enviar_fichas se asegura de que la ficha la tenga). ENVIO va como lo
+    escribe la agencia."""
+    if c != "ENVIO" and f.get("normal") and f["normal"].get(c):
         return f["normal"][c]
     return f.get(c, "")
 
 
 def lineas_localizadores(ficha):
     """Los localizadores de una ficha para el correo de Adrian, uno por linea y sin numero (al copiar a MediaCentral
-    van sin numero, como desde el panel), con el pie de RESTRICCIONES al final. [] si la ficha no los pidio (una
+    van sin numero, como desde el panel), con el pie «Restricciones:» al final. [] si la ficha no los pidio (una
     copia de una hecha con localizadores no los arrastra a una fila que no los pide)."""
     if not ficha.get("con_localizadores"):
         return []
     return [x.get("texto", "") for x in ficha.get("localizadores") or [] if x.get("texto")]
 
 
-def cuerpo_fichas(fichas, cabecera="", modo="mayusculas", saludo="", despedida="", con_avisos=False):
+def cuerpo_fichas(fichas, cabecera="", saludo="", despedida="", con_avisos=False):
     """Texto plano del correo. Los AVISOS del validador y los localizadores solo van si con_avisos (es decir, para
     ti: Adrian, 28 dic, «si el correo lo mando yo... me conteste con locators... solo yo»)."""
     partes = ([saludo] if saludo else []) + ([cabecera.strip()] if cabecera else [])
     for f in fichas:
-        lineas = [f"{c}: {_ver(f, c, modo)}" for c in CAMPOS]
+        lineas = [f"{c}: {_ver(f, c)}" for c in CAMPOS]
         if f.get("alerta"):
             lineas.append(f["alerta"])                 # el script no cabe: lo ve todo el mundo
-        if con_avisos and f.get("avisos"):
-            lineas.append("AVISOS: " + " | ".join(f["avisos"]))
+        if con_avisos and avisos_de(f):
+            lineas.append("AVISOS: " + " | ".join(avisos_de(f)))
         locs = lineas_localizadores(f) if con_avisos else []
         if locs:
             lineas.append("LOCALIZADORES:\n\n" + "\n\n".join(locs))     # separados por una linea en blanco
@@ -377,7 +371,7 @@ FUENTE = "'Segoe UI',Arial,Helvetica,sans-serif"
 MONO = "Consolas,Menlo,'Courier New',monospace"
 
 
-def cuerpo_fichas_html(fichas, cabecera="", modo="mayusculas", saludo="", despedida="", con_avisos=False,
+def cuerpo_fichas_html(fichas, cabecera="", saludo="", despedida="", con_avisos=False,
                        formal=False):
     """Version HTML del correo: una tarjeta por ficha, campos en bloques monoespaciados para
     que el copiar y pegar salga limpio. Todo con estilos en linea y tablas, que es lo unico
@@ -406,18 +400,18 @@ def cuerpo_fichas_html(fichas, cabecera="", modo="mayusculas", saludo="", desped
             f'padding:10px 16px;font-family:{FUENTE};font-size:14px;font-weight:700;'
             f'color:#1d3a5f;border-radius:8px 8px 0 0;">Env\u00edo {numero}</td></tr>',
             bloque("ENVIO", envio),
-            bloque("NAME", _ver(f, "NAME", modo)),
-            bloque("COMMENT", _ver(f, "COMMENT", modo)),
+            bloque("NAME", _ver(f, "NAME")),
+            bloque("COMMENT", _ver(f, "COMMENT")),
         ]
-        restr = _ver(f, "RESTRICCIONES", modo)
+        restr = _ver(f, "RESTRICCIONES")
         if (restr or "").strip().upper().startswith("SIN AVISO"):
             filas.append(bloque("RESTRICCIONES", restr, fondo="#f2f8f2", borde="#d7e6d7", color="#2d5b2d"))
         else:
             filas.append(bloque("RESTRICCIONES", restr, fondo="#fdf3f2", borde="#ecccc8", color="#8a3b32"))
         if f.get("alerta"):
             filas.append(bloque("ALERTA", f["alerta"], fondo="#fdf3f2", borde="#ecccc8", color="#8a3b32"))
-        if con_avisos and f.get("avisos"):
-            filas.append(bloque("AVISOS \u00b7 revisar con m\u00e1s cuidado", " | ".join(f["avisos"]),
+        if con_avisos and avisos_de(f):
+            filas.append(bloque("AVISOS \u00b7 revisar con m\u00e1s cuidado", " | ".join(avisos_de(f)),
                                 fondo="#fff8e6", borde="#eed9a0", color="#7a5c14"))
         locs = lineas_localizadores(f) if con_avisos else []
         if locs:                               # <br> y no white-space: el Outlook de escritorio no respeta pre-wrap
@@ -528,8 +522,7 @@ def enviar(cfg, destinatario, asunto, cuerpo, html=None, adjuntos=()):
 
 def enviar_fichas(cfg, fichas, etiqueta, direccion, asunto, forzar_formal=False, cuando=None,
                   cabecera=None, lineas_extra=()):
-    """Compone y manda un correo de fichas a una persona: decide el tono (es_formal), la presentacion,
-    el saludo y los AVISOS (solo a ti y nunca en formal), y manda texto plano mas HTML. Es el unico
+    """Compone y manda un correo de fichas a una persona: decide el tono (es_formal), el saludo y los AVISOS (solo a ti y nunca en formal), y manda texto plano mas HTML. Es el unico
     sitio que monta correos de fichas: lo usan la seleccion, el reparto y la respuesta al buzon.
     cabecera=None pone la de siempre; lineas_extra van al final del cuerpo (notas, lo que no salio).
     Devuelve el tono usado (True = formal)."""
@@ -537,18 +530,17 @@ def enviar_fichas(cfg, fichas, etiqueta, direccion, asunto, forzar_formal=False,
     con_avisos = es_para_mi(cfg, direccion) and not formal
     if cabecera is None:
         cabecera = cabecera_fichas(len(fichas), con_avisos, cuando, formal)
-    modo = presentacion_para(cfg, etiqueta, direccion)
-    if modo == "normalizado" and any(not f.get("normal") for f in fichas):
-        ASEGURAR_NORMAL(fichas)              # a quien la recibe en minusculas nunca le llega en mayusculas
+    if any(falta_normal(f) for f in fichas):
+        ASEGURAR_NORMAL(fichas)              # a nadie le llega en mayusculas (Adrian, 29 dic)
     saludo, despedida = adorno_para(cfg, nombre_saludo(cfg, etiqueta, direccion), formal)
     lineas_extra = [l for l in lineas_extra if l]
-    cuerpo = cuerpo_fichas(fichas, cabecera, modo, saludo, despedida, con_avisos=con_avisos)
+    cuerpo = cuerpo_fichas(fichas, cabecera, saludo, despedida, con_avisos=con_avisos)
     if lineas_extra:
         cuerpo += "\n" + "\n".join(lineas_extra) + "\n"
     html = None
     if cfg.get("correo_html", True):
         cabecera_html = cabecera + ((" " + " · ".join(lineas_extra)) if lineas_extra else "")
-        html = cuerpo_fichas_html(fichas, cabecera_html, modo, saludo, despedida, con_avisos=con_avisos, formal=formal)
+        html = cuerpo_fichas_html(fichas, cabecera_html, saludo, despedida, con_avisos=con_avisos, formal=formal)
     enviar(cfg, direccion, asunto, cuerpo, html=html)
     return formal
 
