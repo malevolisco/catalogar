@@ -47,7 +47,7 @@ from redactor import (redactar, validar, configurar, RedactorError, ModeloNoDisp
                       anadir_ejemplo, listar_ejemplos, quitar_ejemplo, salud_ejemplos,
                       anadir_regla, listar_reglas_extra, REGLAS_EXTRA_PATH)
 from correo import (enviar_lote, enviar_seleccion, enviar_fichas, analizar_reparto, enviar, CorreoError,
-                    es_para_mi, es_mio, es_formal, nombre_saludo, cabecera_fichas,
+                    CAMPOS_NORMAL, falta_normal, avisos_de, es_para_mi, es_mio, es_formal, nombre_saludo, cabecera_fichas,
                     adorno_para, cuerpo_aviso_html, resolver_destino, _norm)
 from buzon import leer as leer_buzon, asunto_respuesta, nota_adjuntos, MARCA as MARCA_CORREO, BuzonError
 from listas import leer_lista, leer_texto, resumen as resumen_lista, resumen_agencias, agencia_de, ListaError
@@ -918,6 +918,7 @@ class Worker(threading.Thread):
                 ficha["localizadores"] = list(hecha.get("localizadores") or [])
                 ficha["localizadores_v"] = LOCALIZADORES_VERSION
             ficha["normal"] = hecha.get("normal")
+            ficha["normal_provisional"] = list(hecha.get("normal_provisional") or [])
             ficha["avisos"] = list(hecha.get("avisos") or [])
             ficha["headline"] = hecha.get("headline", "")
             ficha["fecha"] = hecha.get("fecha", "") or ficha.get("fecha", "")
@@ -980,6 +981,7 @@ class Worker(threading.Thread):
                 ficha[c] = campos.get(c, "")
             if campos.get("NORMAL"):
                 ficha["normal"] = campos["NORMAL"]        # viene de la misma llamada al modelo
+                ficha["normal_provisional"] = []
             ficha["avisos"] = avisos
             ficha["fotogramas"] = huella_fotogramas(datos.get("miniaturas"))   # para entrenar al aprobarla
             ficha["borrador"] = {c: campos.get(c, "") for c in CAMPOS}         # lo del modelo, para aprender al aprobarla
@@ -1004,34 +1006,40 @@ class Worker(threading.Thread):
                 log(f"  {ficha['etiqueta']}: version normal en {time.time() - t1:.0f} s")
         return campos, avisos
 
-    def normalizar_ficha(self, ficha, conservar=None):
-        """Version en escritura normal de NAME, COMMENT y RESTRICCIONES (segunda llamada al modelo).
-        conservar: los campos que ya ha escrito el catalogador en escritura normal; esos no los toca el modelo."""
+    def normalizar_ficha(self, ficha):
+        """Version en escritura normal de NAME, COMMENT y RESTRICCIONES (segunda llamada al modelo). Si la ficha ya
+        tiene una con campos provisionales, solo se cambian esos: lo que ha escrito el catalogador no se toca. True si
+        no queda nada por pasar."""
+        origen = {c: ficha.get(c, "") for c in CAMPOS_NORMAL}
         try:
-            normal, avisos = presentar_normal({c: ficha.get(c, "") for c in ("NAME", "COMMENT", "RESTRICCIONES")})
+            normal, avisos = presentar_normal(origen)
         except RedactorError as e:
             log(f"  {ficha['etiqueta']}: no se pudo normalizar ({str(e).splitlines()[0][:120]})")
             return False
         with ESTADO.lock:
-            ficha["normal"] = dict(normal, **(conservar or {}))
-            if avisos:
+            pedidos = list(ficha.get("normal_provisional") or []) if ficha.get("normal") else list(CAMPOS_NORMAL)
+            # si mientras contestaba se ha corregido la ficha otra vez, esa respuesta ya no vale para lo corregido
+            buenos = [c for c in pedidos if ficha.get(c, "") == origen[c]]
+            ficha["normal"] = dict(ficha.get("normal") or {}, **{c: normal[c] for c in buenos})
+            ficha["normal_provisional"] = [c for c in pedidos if c not in buenos]
+            if avisos and buenos:
                 ficha["avisos"] = list(ficha.get("avisos", [])) + avisos
             ESTADO.guardar()
-        return True
+            return not ficha["normal_provisional"]
 
     def asegurar_normal(self, fichas):
-        """Antes de mandar: la version normal de las fichas que no la tienen. Con el modelo; si
+        """Antes de mandar: la version normal de las fichas que no la tienen (o la tienen provisional). Con el modelo; si
         no responde, sin el (las palabras en minuscula, siglas y comienzos de frase bien; los nombres propios
-        tambien en minuscula)."""
+        tambien en minuscula), y queda como provisional."""
         for f in fichas:
-            if f.get("normal"):
+            if not falta_normal(f) or self.normalizar_ficha(f):
                 continue
-            if not self.normalizar_ficha(f):
+            if not f.get("normal"):
                 normal, _ = version_normal(f, {})
                 with ESTADO.lock:
-                    f["normal"] = normal
+                    f["normal"], f["normal_provisional"] = normal, list(CAMPOS_NORMAL)
                     ESTADO.guardar()
-                log(f"  {f.get('etiqueta', '')}: version normal hecha sin el modelo (revisa nombres propios)")
+            log(f"  {f.get('etiqueta', '')}: version normal hecha sin el modelo (revisa nombres propios)")
 
     def _reintentar(self, ficha, motivo):
         """Si el fallo es pasajero y quedan reintentos, la ficha vuelve a la cola de su lote. True si vuelve."""
@@ -1633,7 +1641,7 @@ def _ficha_para_fuera(f, lote):
     """Lo que necesita un programa de fuera (el relleno de MediaCentral) de una ficha."""
     claves = ("numero", "fecha", "creado", "estado", "error", "ENVIO", "NAME", "COMMENT", "RESTRICCIONES",
               "normal", "avisos", "alerta", "headline")
-    return dict({k: f.get(k) for k in claves}, lote=lote["id"])
+    return dict({k: f.get(k) for k in claves}, avisos=avisos_de(f), lote=lote["id"])
 
 
 @app.get("/api/localizadores")
@@ -1888,9 +1896,11 @@ def _corregida(ficha, datos):
     """Las correcciones del panel, que se escriben sobre la escritura normal. Devuelve (campos, normal, sin_normal):
     campos, la version interna (mayusculas sin tildes: con ella trabajan el validador, los ejemplos y lo que se
     aprende); normal, la que se ve y se manda, tal como la ha escrito el catalogador; sin_normal, los campos
-    escritos enteros en mayusculas, que hay que pasar a escritura normal con el modelo."""
+    que tiene que pasar el modelo a escritura normal (escritos enteros en mayusculas, sin version normal o con una
+    provisional): hasta que conteste, en normal va una provisional."""
     limpio = lambda c: " ".join(str(datos.get(c) or "").split())
     antes = ficha.get("normal") or {}
+    provisionales = ficha.get("normal_provisional") or []
     campos = {"ENVIO": limpio("ENVIO") or " ".join((ficha.get("ENVIO") or "").split())}
     normal, sin_normal = {}, []
     for c in ("NAME", "COMMENT", "RESTRICCIONES"):
@@ -1898,7 +1908,7 @@ def _corregida(ficha, datos):
         guardado = " ".join((ficha.get(c) or "").split())
         if not escrito or escrito in (guardado, " ".join((antes.get(c) or "").split())):      # sin tocar
             campos[c] = guardado
-            normal[c] = antes.get(c) or ""
+            normal[c] = "" if c in provisionales else antes.get(c) or ""
         else:
             campos[c] = normalizar_texto(escrito)
             normal[c] = escrito if escrito != escrito.upper() else ""
@@ -1926,7 +1936,7 @@ async def aprobar(id_lote: str, id_ficha: str, request: Request):
             n, aviso = anadir_ejemplo(campos)
         except ValueError as e:
             raise HTTPException(400, str(e))
-        ficha["normal"] = normal
+        ficha["normal"], ficha["normal_provisional"] = normal, sin_normal
         for c in CAMPOS:
             ficha[c] = campos[c]
         ficha["aprobada"] = True
@@ -1939,8 +1949,7 @@ async def aprobar(id_lote: str, id_ficha: str, request: Request):
     aprendiendo = aprender.encolar(borrador, campos, campos["ENVIO"])
     # lo que se ha escrito todo en mayusculas lo pasa el modelo a escritura normal (con sus nombres propios)
     if sin_normal:
-        threading.Thread(target=WORKER.normalizar_ficha, daemon=True,
-                         args=(ficha, {c: v for c, v in normal.items() if c not in sin_normal})).start()
+        threading.Thread(target=WORKER.normalizar_ficha, daemon=True, args=(ficha,)).start()
     # sus fotogramas pasan a ser ejemplo de su tipo de acto (entrenar_escenas.py los recoge)
     try:
         copiados, motivo = guardar_para_entrenar(foto, campos)
@@ -1962,7 +1971,8 @@ def normalizar(id_lote: str, id_ficha: str):
         if ficha is None or ficha["estado"] != "hecha":
             raise HTTPException(404, "No existe esa ficha o todavia no esta hecha")
     if not WORKER.normalizar_ficha(ficha):
-        raise HTTPException(502, "El modelo no ha devuelto la version normal; prueba de nuevo")
+        raise HTTPException(502, "El servicio de redacción no ha contestado, así que la ficha se queda como estaba. "
+                                 "Espera unos minutos y vuelve a pulsar «Pasar a texto normal».")
     return {"normal": ficha["normal"], "avisos": ficha["avisos"]}
 
 

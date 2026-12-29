@@ -98,9 +98,57 @@ def test_aprobar_guarda_las_dos_versiones(monkeypatch):
     assert ejemplos[0]["COMMENT"] == ficha["COMMENT"]            # los ejemplos del criterio siguen como estaban
 
 
-def test_el_modelo_no_pisa_lo_que_ha_escrito_el_catalogador(monkeypatch):
-    ficha = dict(FICHA, etiqueta="0707")
-    monkeypatch.setattr(servidor, "presentar_normal", lambda c: ({"NAME": "A", "COMMENT": "B", "RESTRICCIONES": "C"}, []))
+def _modelo(monkeypatch, responde):
+    def presentar(campos):
+        if not responde[0]:
+            raise redactor.RedactorError("sin respuesta")
+        return {c: "M " + campos[c].lower() for c in correo.CAMPOS_NORMAL}, []
+    monkeypatch.setattr(servidor, "presentar_normal", presentar)
     monkeypatch.setattr(servidor.ESTADO, "guardar", lambda *a, **k: None)
-    assert servidor.Worker().normalizar_ficha(ficha, {"COMMENT": "Lo mío"})
-    assert ficha["normal"] == {"NAME": "A", "COMMENT": "Lo mío", "RESTRICCIONES": "C"}
+    monkeypatch.setattr(servidor, "log", lambda *a, **k: None)
+
+
+def test_el_modelo_no_pisa_lo_que_ha_escrito_el_catalogador(monkeypatch):
+    _modelo(monkeypatch, [True])
+    ficha = dict(FICHA, etiqueta="0707", normal=dict(FICHA["normal"]), normal_provisional=["NAME"])
+    assert servidor.Worker().normalizar_ficha(ficha) and ficha["normal_provisional"] == []
+    assert ficha["normal"] == dict(FICHA["normal"], NAME="M francia protesta en paris")
+
+
+def test_una_correccion_mientras_contesta_el_modelo_no_se_pierde(monkeypatch):
+    ficha = dict(FICHA, etiqueta="0707", normal=dict(FICHA["normal"]), normal_provisional=["NAME", "COMMENT"])
+    _modelo(monkeypatch, [True])
+
+    def presentar(campos):                       # mientras contesta, el catalogador corrige el NAME en texto normal
+        ficha["NAME"], ficha["normal"]["NAME"], ficha["normal_provisional"] = "OTRO", "Otro", ["COMMENT"]
+        return {c: "del modelo" for c in correo.CAMPOS_NORMAL}, []
+    monkeypatch.setattr(servidor, "presentar_normal", presentar)
+    assert servidor.Worker().normalizar_ficha(ficha)
+    assert ficha["normal"]["NAME"] == "Otro" and ficha["normal"]["COMMENT"] == "del modelo"
+
+
+def test_si_el_modelo_no_contesta_queda_provisional_y_se_vuelve_a_pedir(monkeypatch):
+    responde = [False]
+    _modelo(monkeypatch, responde)
+    w = servidor.Worker()
+    # ficha antigua, «Buena» sin tocar nada
+    campos, normal, faltan = servidor._corregida(dict(FICHA, normal=None), {})
+    assert faltan == ["NAME", "COMMENT", "RESTRICCIONES"]
+    ficha = dict(FICHA, etiqueta="0707", normal=normal, normal_provisional=faltan)
+    assert not w.normalizar_ficha(ficha) and correo.falta_normal(ficha)
+    assert correo.AVISO_PROVISIONAL in servidor._ficha_para_fuera(ficha, {"id": "L"})["avisos"]
+    assert correo.AVISO_PROVISIONAL in correo.cuerpo_fichas([ficha], con_avisos=True)
+    assert "servicio de redacci" not in correo.cuerpo_fichas([ficha])            # los avisos, solo a Adrian
+    # volver a aprobarla sin tocarla no la da por buena
+    assert servidor._corregida(ficha, {})[2] == faltan
+    # al mandarla se vuelve a pedir
+    responde[0] = True
+    monkeypatch.setattr(correo, "ASEGURAR_NORMAL", w.asegurar_normal)
+    with mock.patch("correo.enviar") as enviar:
+        correo.enviar_fichas(dict(config.DEFAULTS), [ficha], "", "ana@rtve.es", "Asunto")
+    assert "M francia protesta en paris" in enviar.call_args.args[3] and not correo.falta_normal(ficha)
+    # y si no hay ninguna y tampoco contesta al mandar, sale la provisional, marcada
+    responde[0] = False
+    otra = dict(FICHA, etiqueta="0708", normal=None)
+    w.asegurar_normal([otra])
+    assert otra["normal"]["NAME"] == "Francia Protesta en paris" and correo.falta_normal(otra)

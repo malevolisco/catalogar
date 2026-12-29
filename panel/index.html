@@ -733,6 +733,7 @@
   <!-- ---- fichas aprobadas ---- -->
   <section id="vista-aprobadas" class="oculto">
     <p class="pista" style="margin:0 0 14px">Estas fichas sirven de modelo. En cada envío entran solo las más parecidas a él (8, se cambia en Admin → Ajustes). Se revisan solas: las repetidas dejan de entrar y las que chocan con el criterio de ahora entran solo si no hay otra igual de parecida.</p>
+    <p class="pista" style="margin:0 0 14px">Aquí se guardan en mayúsculas porque así aprende el programa. Para copiar o mandar una ficha, usa la pestaña Fichas.</p>
     <div class="barra-herr" id="salud-barra"></div>
     <div id="lista-aprobadas"></div>
   </section>
@@ -1461,7 +1462,8 @@
     if (f.estado !== "hecha") { div.innerHTML = titular; return div; }
     div.dataset.clave = claveSel(lote, f);
 
-    const faltaNormal = !f.normal;
+    const provisional = f.normal && (f.normal_provisional || []).length > 0;
+    const faltaNormal = !f.normal || provisional;
     // uno o dos fotogramas del video al lado (solo si Catalogator abrio la web de la agencia); al pulsar, en grande
     const fotos = Array.from({ length: Math.min(2, f.miniaturas_n || 0) }, (_, i) => {
       const url = `/api/miniatura/${encodeURIComponent(lote.id)}/${encodeURIComponent(f.id)}/${i}?v=${encodeURIComponent(f.miniaturas_v || "")}`;
@@ -1477,7 +1479,7 @@
       + (fotos ? `<div class="cuerpo-ficha"><div class="campos">${campos}</div><div class="fotos-ficha">${fotos}</div></div>` : campos)
       + (f.alerta ? `<div class="notas alerta"><p>${esc(f.alerta)}</p></div>` : "")
       + ((f.avisos || []).length ? `<div class="notas">${f.avisos.map(a => `<p>${esc(a)}</p>`).join("")}</div>` : "")
-      + (faltaNormal ? `<div class="notas"><p>Esta ficha todavía está en mayúsculas. Pulsa «Pasar a texto normal».</p></div>` : "")
+      + (faltaNormal ? `<div class="notas"><p>${provisional ? "Puede tener nombres propios en minúscula o sin tilde." : "Esta ficha todavía está en mayúsculas."} Pulsa «Pasar a texto normal».</p></div>` : "")
       + (f.con_localizadores ? `<div class="notas"><p><a href="#localizadores/${esc(lote.id)}/${esc(f.id)}" data-locs>Ver localizadores${(f.localizadores || []).filter(x => !x.pie).length ? " (" + f.localizadores.filter(x => !x.pie).length + ")" : ""}</a></p></div>` : "")
       + `<div class="acciones-ficha">
            <button class="b mini" data-copiar>Copiar las cuatro líneas</button>
@@ -2387,7 +2389,7 @@
       hechas && `Thriller: ${plural(hechas, "ficha hecha", "fichas hechas")} y ninguna ha pulsado este botón.`,
       aprobadas && `Don't Stop 'Til You Get Enough: ${plural(aprobadas, "ficha aprobada", "fichas aprobadas")} en pantalla.`,
       reglasMias.length && `Smooth Criminal: ${plural(reglasMias.length, "regla tuya", "reglas tuyas")} vigilando el criterio.`,
-      `Black or White: todo en MAYÚSCULAS… menos lo de Javier.`,
+      `Black or White: se acabaron las MAYÚSCULAS, ahora todo en texto normal.`,
       `Man in the Mirror: quien pulsa el botón prohibido eres tú.`,
       d.trabajando ? `Rock with You: ahora mismo se está redactando ${d.trabajando}.` : `Remember the Time: la cola está tranquila.`,
     ].filter(Boolean);

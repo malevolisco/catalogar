@@ -234,12 +234,31 @@ def asunto_fichas(n, detalle="", formal=False):
     return base + (f" ({detalle})" if detalle else "")
 
 
+# ficha["normal_provisional"]: los campos de ficha["normal"] que se han hecho sin el modelo (no contestaba): valen para
+# salir del paso, pero se vuelven a pedir y, mientras, la ficha lo dice
+CAMPOS_NORMAL = ("NAME", "COMMENT", "RESTRICCIONES")
+AVISO_PROVISIONAL = ("Puede tener nombres propios en minúscula o sin tilde: el servicio de redacción no ha contestado al "
+                     "pasarla a texto normal. Repásala antes de usarla.")
+
+
+def falta_normal(ficha):
+    """True si la ficha no tiene version normal o alguno de sus campos es provisional."""
+    return not ficha.get("normal") or bool(ficha.get("normal_provisional"))
+
+
+def avisos_de(ficha):
+    """Los AVISOS de la ficha, con el de la version provisional si lo es."""
+    provisional = ficha.get("normal") and ficha.get("normal_provisional")
+    return list(ficha.get("avisos") or []) + ([AVISO_PROVISIONAL] if provisional else [])
+
+
 # servidor.py lo sustituye por uno que pide la version normal al modelo; este es el de reserva, sin modelo
 def _asegurar_normal_local(fichas):
     from redactor import version_normal
     for f in fichas:
         if not f.get("normal"):
             f["normal"], _ = version_normal(f, {})
+            f["normal_provisional"] = list(CAMPOS_NORMAL)
 
 
 ASEGURAR_NORMAL = _asegurar_normal_local
@@ -337,8 +356,8 @@ def cuerpo_fichas(fichas, cabecera="", saludo="", despedida="", con_avisos=False
         lineas = [f"{c}: {_ver(f, c)}" for c in CAMPOS]
         if f.get("alerta"):
             lineas.append(f["alerta"])                 # el script no cabe: lo ve todo el mundo
-        if con_avisos and f.get("avisos"):
-            lineas.append("AVISOS: " + " | ".join(f["avisos"]))
+        if con_avisos and avisos_de(f):
+            lineas.append("AVISOS: " + " | ".join(avisos_de(f)))
         locs = lineas_localizadores(f) if con_avisos else []
         if locs:
             lineas.append("LOCALIZADORES:\n\n" + "\n\n".join(locs))     # separados por una linea en blanco
@@ -391,8 +410,8 @@ def cuerpo_fichas_html(fichas, cabecera="", saludo="", despedida="", con_avisos=
             filas.append(bloque("RESTRICCIONES", restr, fondo="#fdf3f2", borde="#ecccc8", color="#8a3b32"))
         if f.get("alerta"):
             filas.append(bloque("ALERTA", f["alerta"], fondo="#fdf3f2", borde="#ecccc8", color="#8a3b32"))
-        if con_avisos and f.get("avisos"):
-            filas.append(bloque("AVISOS \u00b7 revisar con m\u00e1s cuidado", " | ".join(f["avisos"]),
+        if con_avisos and avisos_de(f):
+            filas.append(bloque("AVISOS \u00b7 revisar con m\u00e1s cuidado", " | ".join(avisos_de(f)),
                                 fondo="#fff8e6", borde="#eed9a0", color="#7a5c14"))
         locs = lineas_localizadores(f) if con_avisos else []
         if locs:                               # <br> y no white-space: el Outlook de escritorio no respeta pre-wrap
@@ -511,7 +530,7 @@ def enviar_fichas(cfg, fichas, etiqueta, direccion, asunto, forzar_formal=False,
     con_avisos = es_para_mi(cfg, direccion) and not formal
     if cabecera is None:
         cabecera = cabecera_fichas(len(fichas), con_avisos, cuando, formal)
-    if any(not f.get("normal") for f in fichas):
+    if any(falta_normal(f) for f in fichas):
         ASEGURAR_NORMAL(fichas)              # a nadie le llega en mayusculas (Adrian, 29 dic)
     saludo, despedida = adorno_para(cfg, nombre_saludo(cfg, etiqueta, direccion), formal)
     lineas_extra = [l for l in lineas_extra if l]

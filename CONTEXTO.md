@@ -86,7 +86,9 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   presentacion, correo_presentacion(_personas), generar_normal, PERSONAS_NORMALIZADO y las casillas; si siguen en un
   config.json no cuentan. Por dentro (validador, ejemplos.md, aprender, fichas.csv, consola y Excel) la ficha sigue en
   mayusculas sin tildes. Localizadores: LOCALIZADORES_MINUSCULA siempre; version 6, los de antes se rehacen.
-  Corregir en el panel es sobre lo que se ve: servidor._corregida saca de ahi la version interna.
+  Corregir en el panel es sobre lo que se ve: servidor._corregida saca de ahi la version interna. Si el modelo no
+  contesta, la normal se hace sin el y queda apuntada en ficha["normal_provisional"] (campos): aviso, boton «Pasar a
+  texto normal» y se vuelve a pedir al mandarla por correo.
   Buzon (24 dic, Adrian: "quitame para todos EXCEPTO PARA MI, lo de que identifique el catalogador... responde
   solo a quien te envie el mail"; "A SILVIA TAMBIEN DEJASELO"): reparte_por_catalogador(p) = es_para_mi(remitente) o
   agenda en correo_reparten (defecto ["Silvia"], por nombre o primera palabra); si no, ninguna
@@ -126,7 +128,7 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   Los ID que faltan (o declaracion con NO) se piden otra vez una vez; si siguen faltando, aviso "Faltan los
   localizadores de los planos ..." y la respuesta cruda en debug/localizadores_<numero>.txt. Lectura tolerante
   ("8.", "|" de mas, ```). Sin planos numerados: el metodo libre de antes (LOCALIZADORES_LIBRE_SYSTEM).
-  El codigo compone "KIEV. DOCE DE OCTUBRE DE 2026. TEXTO. [RESTRICCION.]" (fecha_en_letra; el pais entre parentesis
+  El codigo compone "Kiev. 12 de octubre de 2026. Texto. [Restricción.]" (fecha_en_letra; el pais entre parentesis
   cuando cambia; restricciones con la tabla de la seccion 5 del criterio). ficha["localizadores_v"]=
   LOCALIZADORES_VERSION: una ficha hecha con otra version se rehace al subir la lista otra vez. Un fallo deja la
   ficha hecha con aviso.
@@ -153,12 +155,12 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   sin nombres pero con lo esencial, DECLARACIONES DE VOTANTES QUE DICEN QUE...) + LOCALIZADORES_SYSTEM (por planos:
   ID|PAIS|CIUDAD|TEXTO|RESTRICCION, rangos 6-8 para juntar planos seguidos, ID|NO solo imagen) o
   LOCALIZADORES_LIBRE_SYSTEM + reglas_localizadores.md + criterio_vigente() entero como referencia. El codigo compone
-  (_componer_lineas): PAIS. CIUDAD. FECHA. TEXTO. [RESTR.] quitando lo que no cambia (dateline que no es lugar: sin
-  pais y el siguiente lo repite), fecha "3 DE NOVIEMBRE DE 2026" (Adrian eligio dia en cifra) o "FECHA RECIENTE SIN
-  ESPECIFICAR" (dateline RECENT), y un item final {"pie": True, "texto": "RESTRICCIONES: ..."}; la restriccion del
+  (_componer_lineas): País. Ciudad. Fecha. Texto. [Restr.] quitando lo que no cambia (dateline que no es lugar: sin
+  pais y el siguiente lo repite), fecha "3 de noviembre de 2026" (Adrian eligio dia en cifra) o "Fecha reciente sin
+  especificar" (dateline RECENT), y un item final {"pie": True, "texto": "Restricciones: ..."}; la restriccion del
   plano en "restriccion" (negrita en el panel). Numero solo en el panel (Adrian: al copiar sin numero); en el
   correo a Adrian van sin numero, separados por una linea en blanco.
-  LOCALIZADORES_VERSION = 4.
+  LOCALIZADORES_VERSION = 6 (siempre en texto normal).
 - Casilla «Con localizadores» (11 nov, encima de «Rehacer las ya hechas»): /api/lotes/numeros (JSON localizadores)
   y /api/lotes/lista (Form localizadores) ponen con_localizadores a todas las fichas; sin ella, solo las filas con
   TRATAR AGENCIA CON LOCALIZADORES.
