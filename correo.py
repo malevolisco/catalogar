@@ -345,7 +345,14 @@ def lineas_localizadores(ficha):
     copia de una hecha con localizadores no los arrastra a una fila que no los pide)."""
     if not ficha.get("con_localizadores"):
         return []
-    return [x.get("texto", "") for x in ficha.get("localizadores") or [] if x.get("texto")]
+    lineas = []
+    for x in ficha.get("localizadores") or []:
+        if x.get("texto") and x.get("solo_restriccion"):       # aparte, y encima de que planos es: se pega sola
+            planos = str(x.get("plano") or "")
+            lineas.append("[Restricción" + (f", {'planos' if '-' in planos else 'plano'} {planos}" if planos else "") + "]")
+        if x.get("texto"):
+            lineas.append(x["texto"])
+    return lineas
 
 
 def cuerpo_fichas(fichas, cabecera="", saludo="", despedida="", con_avisos=False):

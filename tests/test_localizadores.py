@@ -105,9 +105,9 @@ def test_reglas_de_adrian_y_el_programa_quita_lo_que_no_cambia():
                                 "LA PARTICIPACION. DICE QUE ES UNA OPORTUNIDAD PARA LA GENTE CORRIENTE."},
         {"plano": "11-12", "texto": "SOUTHFIELD (MICHIGAN). DECLARACIONES DE VOTANTES QUE DICEN QUE LAS AYUDAS SON UN "
                                     "DESPILFARRO."},
+        {"plano": "30", "solo_restriccion": True, "texto": "ROTULAR CORTESIA DE ''NASA/ANIL MENON''."},
         {"plano": "30", "texto": "ESPACIO EXTERIOR. DECLARACIONES DE ANIL MENON, ASTRONAUTA DE LA NASA, SOBRE SU VOTO "
-                                 "DESDE LA ESTACION ESPACIAL. ROTULAR CORTESIA DE ''NASA/ANIL MENON''.",
-         "restriccion": "ROTULAR CORTESIA DE ''NASA/ANIL MENON''."},
+                                 "DESDE LA ESTACION ESPACIAL."},
         {"plano": "", "pie": True, "texto": "Restricciones: ROTULAR CORTESIA DE ''NASA/ANIL MENON''."},
     ]
 
@@ -139,7 +139,8 @@ def test_pais_ciudad_y_fecha_solo_cuando_cambian():
     assert [x["texto"] for x in redactor._componer_lineas(lineas)] == [
         "UCRANIA. KIEV. 12 de octubre de 2026. DAÑOS DE UN ATAQUE.",
         "13 de octubre de 2026. FUNERAL.",
-        "JARKOV. RESCATE. NO ARCHIVAR.",
+        "NO ARCHIVAR.",                                                               # aparte, delante de su plano
+        "JARKOV. RESCATE.",
         "INTERNET. Fecha reciente sin especificar. PUBLICACION EN REDES SOCIALES.",   # sin pais, y nunca SIN AVISO
         "UCRANIA. JARKOV. 13 de octubre de 2026. BOMBEROS.",                           # tras INTERNET, el pais otra vez
         "Restricciones: NO ARCHIVAR.",
@@ -359,7 +360,8 @@ def test_siempre_en_escritura_normal_con_tildes():
     assert "FORMA EN MINUSCULA" in llamada.call_args[0][0]
     assert locs[0]["texto"].startswith("Estados Unidos. Grimes (Iowa). 3 de noviembre de 2026. Votantes y")
     assert locs[1]["texto"] == "Southfield (Míchigan). Declaraciones de votantes que dicen que votan temprano."
-    assert locs[2]["restriccion"] == "No usar en Rusia." and locs[-1]["texto"] == "Restricciones: No usar en Rusia."
+    assert locs[2] == {"plano": "13-30", "solo_restriccion": True, "texto": "No usar en Rusia."}
+    assert locs[-1]["texto"] == "Restricciones: No usar en Rusia."
     libre = "|Francia|París|03/11/2026|Vista aérea de la torre Eiffel|\n"
     with mock.patch("redactor.llamar_modelo", return_value=libre) as llamada:
         locs, _ = redactor.localizadores({"texto": "PARIS\nAERIAL OF EIFFEL TOWER\n" + "X " * 60, "fecha": "03/11/2026"})
@@ -374,3 +376,49 @@ def test_los_sacados_en_mayusculas_se_rehacen(monkeypatch):
     monkeypatch.setattr(servidor.ESTADO, "ya_hecha", lambda *a, **k: ({"creado": "06/11/2026"}, hecha))
     monkeypatch.setattr(servidor.ESTADO, "guardar", lambda: None)
     assert not w.volcar_hecha({"id": "L"}, {"numero": "0707", "etiqueta": "0707", "con_localizadores": True})
+
+
+SATELITE = """HAVANA, CUBA (DECEMBER 7, 2026) (Pléiades Neo © Airbus DS 2026 - No archive)
+7. (MUTE) SATELLITE IMAGE OF WAREHOUSES
+HAVANA, CUBA (DECEMBER 28, 2026) (Pléiades Neo © Airbus DS 2026 - No archive)
+8. (MUTE) SATELLITE IMAGE OF DAMAGED WAREHOUSES
+UNITED NATIONS (DECEMBER 29, 2026) (REUTERS - Access all)
+9. SECURITY COUNCIL MEETING
+AT SEA (DECEMBER 28, 2026) (US NAVY - No archive)
+10. (MUTE) VARIOUS OF SHIP
+"""
+
+
+def test_la_restriccion_va_aparte_y_una_sola_por_tramo():
+    """Adrian, 30 dic: «la restriccion a parte... yo pongo un in/out y simplemente sea pegar la restriccion»; «en las
+    imagenes fijas o fotos no pongas Sin sonido»."""
+    r = "Rotular cortesía de ''Pléiades Neo © Airbus DS 2026''. No archivar"
+    respuesta = (f"7|Cuba|La Habana|Sin sonido. Imágenes de satélite de almacenes del puerto|{r}\n"
+                 f"8|Cuba|La Habana|Sin sonido. Incluye rótulos. Imágenes de satélite de los daños|{r}\n"
+                 "9||Sede de Naciones Unidas|Reunión del Consejo de Seguridad|\n"
+                 "10||En el mar|Sin sonido. Buque navegando|No archivar\n")
+    with mock.patch("redactor.llamar_modelo", return_value=respuesta) as llamada:
+        locs, _ = redactor.localizadores({"texto": SATELITE, "numero": "8233"})
+    assert "cualquier otra imagen fija no lo llevan" in llamada.call_args.args[0]
+    assert locs == [
+        {"plano": "7-8", "solo_restriccion": True, "texto": r + "."},
+        {"plano": "7", "texto": "Cuba. La Habana. 7 de diciembre de 2026. Imágenes de satélite de almacenes del puerto."},
+        {"plano": "8", "texto": "28 de diciembre de 2026. Incluye rótulos. Imágenes de satélite de los daños."},
+        {"plano": "9", "texto": "Sede de Naciones Unidas. 29 de diciembre de 2026. Reunión del Consejo de Seguridad."},
+        {"plano": "10", "solo_restriccion": True, "texto": "No archivar."},
+        {"plano": "10", "texto": "En el mar. 28 de diciembre de 2026. Sin sonido. Buque navegando."},
+        {"plano": "", "pie": True, "texto": f"Restricciones: {r}. No archivar."},
+    ]
+    # en el correo de Adrian, con los planos encima y la restriccion sola en su linea
+    lineas = correo.lineas_localizadores({"con_localizadores": True, "localizadores": locs})
+    assert lineas[:2] == ["[Restricción, planos 7-8]", r + "."] and "[Restricción, plano 10]" in lineas
+
+
+def test_sin_sonido_solo_se_quita_de_lo_que_no_se_mueve():
+    quitar = redactor._sin_sonido_en_fijas
+    assert quitar("Sin sonido. Fotos del sospechoso") == "Fotos del sospechoso"
+    assert quitar("Incluye rótulos. Sin sonido. Imagen de satélite del puerto") == "Incluye rótulos. Imagen de satélite del puerto"
+    assert quitar("Sin sonido. Capturas de pantalla de la web") == "Capturas de pantalla de la web"
+    for video in ("Sin sonido. Buque navegando", "Sin sonido. Foto de familia de los líderes", "Sin sonido. Fotógrafos trabajando",
+                  "Sin sonido. Imágenes de archivo. Tropas en maniobras"):
+        assert quitar(video) == video
