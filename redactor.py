@@ -1175,7 +1175,11 @@ def presentar_normal(campos, timeout=120):
         "Devuelve exactamente tres lineas con el mismo formato, NAME:, COMMENT: y RESTRICCIONES:, sin nada mas.\n\n" + entrada
     )
     salida = llamar_modelo("Eres un corrector ortotipografico. Respondes solo con las tres lineas pedidas.", prompt, timeout=timeout)
-    return version_normal(campos, parsear(salida))
+    propuesta = parsear(salida)
+    faltan = [c for c in ("NAME", "COMMENT", "RESTRICCIONES") if (campos.get(c) or "").strip() and not propuesta.get(c)]
+    if faltan:                            # sin ellas saldria todo en minuscula, «cuba» y «donald trump», sin decirlo
+        raise RedactorError("La respuesta no trae " + ", ".join(faltan) + " en escritura normal")
+    return version_normal(campos, propuesta)
 
 
 # Deporte: para saber si la ficha es deportiva se mira el SLUG (en Reuters es SOCCER-..., TENNIS-...),
@@ -1902,7 +1906,13 @@ def comment_roto(original, cand):
     frases = lambda t: [f.strip() for f in re.split(r"\.\s+", t.rstrip("."))]
     persona = re.compile(r"^((?:[A-ZÑ]+(?:-[A-ZÑ]+)? ){1,4}[A-ZÑ]+(?:-[A-ZÑ]+)?), ")
     antes = {m.group(1) for f in frases(original) if (m := persona.match(f))}
-    return any((m := persona.match(f)) and m.group(1) in original and m.group(1) not in antes for f in frases(cand))
+
+    def suelta(frase):
+        m = persona.match(frase)
+        # una persona: en el original iba detras de DE, A, CON o una coma. «DECLARACIONES DE X, CARGO» no lo es
+        return (m and m.group(1) not in antes and not any(h in m.group(1) for h in HABLADOS)
+                and re.search(r"(?:\b(?:DE|DEL|A|CON)|,(?: Y)?) " + re.escape(m.group(1)) + ",", original))
+    return any(suelta(f) for f in frases(cand))
 
 
 def acortar_comment(comment, model="sonnet", extra_args=None, timeout=120, intentos=2):
@@ -2034,7 +2044,8 @@ def redactar(ficha, model=None, extra_args=None, timeout=None, acortar=None):
                              f"(lo ven {confianza:.0%} de los fotogramas). Es una pista de lo que se ve; en el COMMENT "
                              "solo entra lo que esta en el shotlist.")
                 # el shotlist manda: la imagen solo se le cuenta al modelo cuando el texto no dice el acto
-                elif fiable and not (ficha.get("acto") or {}).get("clase"):
+                elif (fiable and not (ficha.get("acto") or {}).get("clase")      # un WRAP junta varios actos: ninguno manda
+                      and "wrap" not in ((ficha.get("situaciones") or {}).get("claves") or [])):
                     user += (f"\n\nESCENA RECONOCIDA POR EL CLASIFICADOR LOCAL: "
                              f"{DESCRIPTOR_ACTO.get(etiqueta, etiqueta.replace('_', ' ').upper())} "
                              f"(la ven {confianza:.0%} de los fotogramas). "
@@ -2154,8 +2165,10 @@ def redactar(ficha, model=None, extra_args=None, timeout=None, acortar=None):
         if HILO.acortado and campos["COMMENT"] != comment_largo:
             # la que vino era la del COMMENT largo: las palabras nuevas del corto quedarian sin tilde ni mayuscula
             try:
-                nuevo, avisos_normal = presentar_normal(campos)
+                nuevo, otros = presentar_normal(campos)
                 campos["NORMAL"]["COMMENT"] = nuevo["COMMENT"]
+                avisos_normal = ([a for a in avisos_normal if not a.startswith("COMMENT:")]
+                                 + [a for a in otros if a.startswith("COMMENT:")])
             except RedactorError:
                 campos["NORMAL_PROVISIONAL"] = ["COMMENT"]
         avisos += avisos_normal

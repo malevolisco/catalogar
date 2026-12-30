@@ -171,6 +171,11 @@ def test_acortar_no_deja_una_lista_de_nombres():
     assert r.comment_roto(LARGO_WRAP, LISTA)                                            # sin descriptor de lo hablado
     assert r.comment_roto(LARGO_WRAP, LISTA + " DECLARACIONES DE WANG YI, MINISTRO.")   # y personas solas como frase
     assert not r.comment_roto(LARGO_WRAP, BUENO) and not r.comment_roto(LARGO_WRAP, LARGO_WRAP)
+    # partir una frase en dos no es dejar a nadie solo
+    assert not r.comment_roto("WASHINGTON. PLANOS DE LA CASA BLANCA Y DECLARACIONES DE DONALD TRUMP, PRESIDENTE DE EEUU, SOBRE X.",
+                              "WASHINGTON. PLANOS DE LA CASA BLANCA. DECLARACIONES DE DONALD TRUMP, PRESIDENTE DE EEUU.")
+    assert not r.comment_roto("WASHINGTON. DECLARACIONES DE X Y RECURSOS DE DONALD TRUMP, PRESIDENTE DE EEUU, EN X.",
+                              "WASHINGTON. DECLARACIONES DE X. RECURSOS DE DONALD TRUMP, PRESIDENTE DE EEUU.")
     with mock.patch.object(r, "llamar_modelo", side_effect=[LISTA, BUENO]) as modelo:
         assert r.acortar_comment(LARGO_WRAP) == BUENO                                   # la mala se vuelve a pedir
     assert "Una version anterior no ha valido" in modelo.call_args.args[1]
@@ -193,9 +198,24 @@ def test_la_escritura_normal_es_la_del_comment_acortado():
     campos = _redactar_acortado(f"NAME: Varios Resumen ataque\nCOMMENT: {normal}\nRESTRICCIONES: Sin aviso")
     assert campos["COMMENT"] == BUENO and "embajador de Cuba" in campos["NORMAL"]["COMMENT"]
     assert "Donald Trump" in campos["NORMAL"]["COMMENT"] and "NORMAL_PROVISIONAL" not in campos
-    # si no contesta, queda como provisional: la ficha avisa y se vuelve a pedir
-    campos = _redactar_acortado(r.RedactorError("sin respuesta"))
-    assert campos["NORMAL_PROVISIONAL"] == ["COMMENT"] and campos["NORMAL"]["COMMENT"]
+    # si no contesta, o contesta otra cosa, queda como provisional: la ficha avisa y se vuelve a pedir
+    for ultima in (r.RedactorError("sin respuesta"), "Aqui tienes el texto corregido", "NAME: Varios Resumen ataque"):
+        campos = _redactar_acortado(ultima)
+        assert campos["NORMAL_PROVISIONAL"] == ["COMMENT"] and campos["NORMAL"]["COMMENT"]
+
+
+def test_los_avisos_de_la_normal_son_de_la_version_que_se_ensena():
+    primera = ({"NAME": "N", "COMMENT": "largo", "RESTRICCIONES": "R"}, ["NAME: primero", "COMMENT: primero"])
+    segunda = ({"NAME": "N", "COMMENT": "corto", "RESTRICCIONES": "R"}, ["NAME: segundo", "COMMENT: segundo"])
+    respuesta = f"NAME: VARIOS RESUMEN\nCOMMENT: {LARGO_WRAP}\nRESTRICCIONES: SIN AVISO\nNAME_NORMAL: Varios Resumen"
+    with mock.patch.object(r, "construir_partes", return_value=("s", "u")), \
+            mock.patch.object(r, "llamar_modelo", side_effect=[respuesta, BUENO]), \
+            mock.patch.object(r, "version_normal", return_value=primera), \
+            mock.patch.object(r, "presentar_normal", return_value=segunda):
+        campos, avisos, _ = r.redactar({"texto": "X", "numero": "1"}, acortar=True)
+    assert campos["NORMAL"]["COMMENT"] == "corto"
+    assert "NAME: primero" in avisos and "COMMENT: segundo" in avisos
+    assert "NAME: segundo" not in avisos and "COMMENT: primero" not in avisos
 
 
 def test_la_normal_empieza_cada_frase_con_mayuscula():

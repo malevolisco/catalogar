@@ -191,7 +191,9 @@ def test_wrap_de_varios_envios_pide_un_comment_corto_y_redactado():
         detectar(f)
         assert "wrap" in f["situaciones"]["claves"] and "VARIOS RESUMEN" in f["pistas"], headline
         assert not f["acto"] and "Tipo de acto" not in f["pistas"]           # junta varios actos: ninguno manda
-    for headline, slug in (("Protesters wrap building in flags", "FRANCE-PROTEST"), ("Fashion week wraps up", "ITALY-FASHION")):
-        f = {"agencia": "REUTERS", "headline": headline, "slug": slug, "texto": "SHOWS: WRAPPED PARCELS", "fecha": "29/12/2026"}
+    for headline, slug, cuerpo in (("Protesters wrap building in flags", "FRANCE-PROTEST", "SHOWS: WRAPPED PARCELS"),
+                                   ("Fashion week wraps up", "ITALY-FASHION", "SHOWS: WORKERS AT GIFT-WRAP COUNTER"),
+                                   ("Shoppers", "CHRISTMAS", "SHOWS: BUBBLE-WRAP\n1. PLASTIC/WRAP\nWRAP: PAPER")):
+        f = {"agencia": "REUTERS", "headline": headline, "slug": slug, "texto": cuerpo, "fecha": "29/12/2026"}
         detectar(f)
         assert "wrap" not in f["situaciones"]["claves"], headline

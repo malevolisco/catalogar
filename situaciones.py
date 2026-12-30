@@ -205,10 +205,12 @@ REGLAS = [
          rx=_r(r"(?:^|[/_-])RECENT(?:[/_-]|$)|\bRECENT\s+(?:FOOTAGE|PICTURES|IMAGES|SCENES|VIDEO|COMPILATION)\b", re.M),
          formula=None, cruce=None,
          aviso="Envio RECENT de Reuters: el NAME lleva RESUMEN y los meses que abarca"),
+    # resumen de varios envios sobre un mismo asunto: WRAP en el titular o el slug, o dicho con todas las letras en el
+    # texto (alli WRAP suelto no vale: GIFT-WRAP, BUBBLE-WRAP)
+    dict(clave="wrap", donde=("titulo",), rx=_r(r"^[^\S\n]*WRAP[^\S\n]*:|(?<!GIFT)(?<!BUBBLE)(?<!PLASTIC)[-/]WRAP\b", re.M)),
+    dict(clave="wrap", donde=("todo",),
+         rx=_r(r"\bWRAP\s+(?:OF\s+EDITS|NUMBER\s+\d)|\bTHIS\s+EDIT\s+IS\s+A\s+WRAP\b")),
     # reportajes Horizon de AP: llevan HZ en el titulo ("HZ Haiti Gangs"); Adrian los quiere con mas mimo
-    # --- resumen de varios envios sobre un mismo asunto (WRAP en el titular, o dicho en el texto)
-    dict(clave="wrap", donde=("titulo", "todo"),
-         rx=_r(r"^\s*WRAP\s*:|[-/]WRAP\b|\bWRAP\s+(?:OF\s+EDITS|NUMBER\s+\d)|\bTHIS\s+EDIT\s+IS\s+A\s+WRAP\b", re.M)),
     dict(clave="horizon", donde=("titulo",), solo_agencia="AP",
          rx=_r(r"(?:^|[\s(\[/_-])HZ(?=[\s)\]/:_-]|$)|\bAP\s+HORIZONS?\b", re.M),
          formula=None, cruce=None,
