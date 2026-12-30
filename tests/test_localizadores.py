@@ -422,3 +422,30 @@ def test_sin_sonido_solo_se_quita_de_lo_que_no_se_mueve():
     for video in ("Sin sonido. Buque navegando", "Sin sonido. Foto de familia de los líderes", "Sin sonido. Fotógrafos trabajando",
                   "Sin sonido. Imágenes de archivo. Tropas en maniobras"):
         assert quitar(video) == video
+
+
+def test_sin_imagenes_de_archivo_porque_la_fecha_ya_lo_dice():
+    """Adrian, 30 dic: «no especifiques que son imagenes de archivo, solo con la fecha vale»."""
+    texto = ("ABU DHABI, UNITED ARAB EMIRATES (ARCHIVE - NOVEMBER 14, 2010) (REUTERS - Access all) (MUTE)\n1. STILL PHOTO OF VETTEL\n"
+             "SILVERSTONE, ENGLAND, UK (ARCHIVE - RELEASED ON AUGUST 25, 1949) (GAUMONT BRITISH NEWSREEL - Access all) (MUTE)\n"
+             "2. VARIOUS OF ALBERTO ASCARI WINNING RACE\nPARIS, FRANCE (RECENT) (REUTERS - Access all)\n3. TRAFFIC\n")
+    assert [p["fecha"] for p in redactor.shotlist_planos(texto)] == ["14/11/2010", "25/08/1949", "RECIENTE"]
+    respuesta = ("1|Emiratos Árabes Unidos|Abu Dabi|Imágenes de archivo. Fotos de Sebastian Vettel|\n"
+                 "2|Reino Unido|Silverstone|Sin sonido. Imágenes de archivo. Victoria de Alberto Ascari|\n"
+                 "3|Francia|París|Imágenes de archivo. Tráfico|\n")
+    with mock.patch("redactor.llamar_modelo", return_value=respuesta) as llamada:
+        locs, _ = redactor.localizadores({"texto": texto, "numero": "1"})
+    assert "IMAGENES DE ARCHIVO no se pone, ni como marca" in llamada.call_args.args[0]
+    assert [x["texto"] for x in locs[:-1]] == [
+        "Emiratos Árabes Unidos. Abu Dabi. 14 de noviembre de 2010. Fotos de Sebastian Vettel.",
+        "Reino Unido. Silverstone. 25 de agosto de 1949. Sin sonido. Victoria de Alberto Ascari.",
+        "Francia. París. Fecha reciente sin especificar. Imágenes de archivo. Tráfico."]       # sin fecha, si se dice
+    # este donde este la marca, y solo si de verdad sale una fecha (el metodo libre la escribe el modelo)
+    def sale(texto, fecha):
+        return redactor._componer_lineas([{"plano": "1", "pais": "", "ciudad": "Imola", "fecha": fecha, "texto": texto,
+                                           "restriccion": ""}])[0]["texto"]
+    assert sale("Tráfico en el centro. Imágenes de archivo", "01/05/2024") == "Imola. 1 de mayo de 2024. Tráfico en el centro."
+    assert sale("Tráfico. Imágenes de archivo. De noche", "01/05/2024") == "Imola. 1 de mayo de 2024. Tráfico. De noche."
+    assert sale("Imágenes de archivo", "01/05/2024") == "Imola. 1 de mayo de 2024. Imágenes de archivo."
+    assert sale("Imágenes de archivo. Tráfico", "2010") == "Imola. Imágenes de archivo. Tráfico."
+    assert sale("Imágenes de archivo. Tráfico", "Reciente") == "Imola. Fecha reciente sin especificar. Imágenes de archivo. Tráfico."
