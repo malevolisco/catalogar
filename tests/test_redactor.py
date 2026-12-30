@@ -151,3 +151,79 @@ def test_redactar_avisa_si_queda_un_distribuidor():
     with mock.patch.object(r, "llamar_modelo", return_value=salida), mock.patch.object(r, "registrar_uso"):
         _, avisos, _ = r.redactar({"numero": "0002", "texto": "GAZA. SHOWS DAMAGE."}, acortar=False)
     assert any("DISTRIBUIDO POR" in a and "no se dice" in a for a in avisos)
+
+
+LARGO_WRAP = ("VARIAS LOCALIZACIONES. INCLUYE ROTULOS. MOMENTO DE LOS ATAQUES DE EEUU EN LA HABANA CAPTADO POR LA CAMARA DE "
+              "SEGURIDAD DE UN GIMNASIO. EDIFICIOS EN LLAMAS. RUEDA DE PRENSA E INTERVENCION ANTE VETERANOS DE DONALD TRUMP, "
+              "PRESIDENTE DE EEUU. DECLARACIONES DE ERNESTO SOBERON GUZMAN, EMBAJADOR DE CUBA ANTE LA ONU. RUEDA DE PRENSA DE "
+              "BRUNO RODRIGUEZ, MINISTRO DE EXTERIORES DE CUBA. RUPTURA DE RELACIONES CON EEUU. INTERVENCION DE WANG YI, "
+              "MINISTRO DE EXTERIORES DE CHINA, DURANTE UN SEMINARIO. INCLUYE IMAGENES DE ARCHIVO DE SATELITE DEL PUERTO.")
+LISTA = ("VARIAS LOCALIZACIONES. INCLUYE ROTULOS E IMAGENES DE ARCHIVO DE SATELITE. ATAQUES DE EEUU A LA HABANA Y RUPTURA CON "
+         "CUBA. CAMARA DE SEGURIDAD. BRUNO RODRIGUEZ, MINISTRO DE EXTERIORES DE CUBA. DONALD TRUMP, PRESIDENTE DE EEUU.")
+BUENO = ("VARIAS LOCALIZACIONES. INCLUYE ROTULOS. MOMENTO DE LOS ATAQUES DE EEUU EN LA HABANA. DECLARACIONES DE DONALD TRUMP, "
+         "PRESIDENTE DE EEUU, ERNESTO SOBERON GUZMAN, EMBAJADOR DE CUBA ANTE LA ONU, BRUNO RODRIGUEZ, MINISTRO DE EXTERIORES "
+         "DE CUBA, Y WANG YI, MINISTRO DE EXTERIORES DE CHINA. INCLUYE IMAGENES DE ARCHIVO DE SATELITE DEL PUERTO.")
+
+
+def test_acortar_no_deja_una_lista_de_nombres():
+    """Adrian, 30 dic, «inadmisible»: el COMMENT de un WRAP salio como una lista de nombres y palabras sueltas."""
+    assert len(LARGO_WRAP) > r.TOPE_COMMENT
+    assert r.comment_roto(LARGO_WRAP, LISTA)                                            # sin descriptor de lo hablado
+    assert r.comment_roto(LARGO_WRAP, LISTA + " DECLARACIONES DE WANG YI, MINISTRO.")   # y personas solas como frase
+    assert not r.comment_roto(LARGO_WRAP, BUENO) and not r.comment_roto(LARGO_WRAP, LARGO_WRAP)
+    # partir una frase en dos no es dejar a nadie solo
+    assert not r.comment_roto("WASHINGTON. PLANOS DE LA CASA BLANCA Y DECLARACIONES DE DONALD TRUMP, PRESIDENTE DE EEUU, SOBRE X.",
+                              "WASHINGTON. PLANOS DE LA CASA BLANCA. DECLARACIONES DE DONALD TRUMP, PRESIDENTE DE EEUU.")
+    assert not r.comment_roto("WASHINGTON. DECLARACIONES DE X Y RECURSOS DE DONALD TRUMP, PRESIDENTE DE EEUU, EN X.",
+                              "WASHINGTON. DECLARACIONES DE X. RECURSOS DE DONALD TRUMP, PRESIDENTE DE EEUU.")
+    with mock.patch.object(r, "llamar_modelo", side_effect=[LISTA, BUENO]) as modelo:
+        assert r.acortar_comment(LARGO_WRAP) == BUENO                                   # la mala se vuelve a pedir
+    assert "Una version anterior no ha valido" in modelo.call_args.args[1]
+    with mock.patch.object(r, "llamar_modelo", return_value=LISTA):
+        assert r.acortar_comment(LARGO_WRAP) == LARGO_WRAP                              # mejor largo que roto
+
+
+def _redactar_acortado(ultima):
+    larga = ("Varias localizaciones. " + LARGO_WRAP[23:].lower())
+    respuesta = (f"NAME: VARIOS RESUMEN ATAQUE\nCOMMENT: {LARGO_WRAP}\nRESTRICCIONES: SIN AVISO\nNAME_NORMAL: Varios Resumen "
+                 f"ataque\nCOMMENT_NORMAL: {larga}\nRESTRICCIONES_NORMAL: Sin aviso")
+    with mock.patch.object(r, "construir_partes", return_value=("s", "u")), \
+            mock.patch.object(r, "llamar_modelo", side_effect=[respuesta, BUENO, ultima]):
+        return r.redactar({"texto": "ON SCREEN GRAPHICS (SOUNDBITE) (English) X", "numero": "1"}, acortar=True)[0]
+
+
+def test_la_escritura_normal_es_la_del_comment_acortado():
+    """La normal venia del COMMENT largo y las palabras del corto se quedaban sin tilde ni mayuscula («cuba»)."""
+    normal = BUENO.lower().replace("varias", "Varias").replace("cuba", "Cuba").replace("donald trump", "Donald Trump")
+    campos = _redactar_acortado(f"NAME: Varios Resumen ataque\nCOMMENT: {normal}\nRESTRICCIONES: Sin aviso")
+    assert campos["COMMENT"] == BUENO and "embajador de Cuba" in campos["NORMAL"]["COMMENT"]
+    assert "Donald Trump" in campos["NORMAL"]["COMMENT"] and "NORMAL_PROVISIONAL" not in campos
+    # si no contesta, o contesta otra cosa, queda como provisional: la ficha avisa y se vuelve a pedir
+    for ultima in (r.RedactorError("sin respuesta"), "Aqui tienes el texto corregido", "NAME: Varios Resumen ataque"):
+        campos = _redactar_acortado(ultima)
+        assert campos["NORMAL_PROVISIONAL"] == ["COMMENT"] and campos["NORMAL"]["COMMENT"]
+
+
+def test_los_avisos_de_la_normal_son_de_la_version_que_se_ensena():
+    primera = ({"NAME": "N", "COMMENT": "largo", "RESTRICCIONES": "R"}, ["NAME: primero", "COMMENT: primero"])
+    segunda = ({"NAME": "N", "COMMENT": "corto", "RESTRICCIONES": "R"}, ["NAME: segundo", "COMMENT: segundo"])
+    respuesta = f"NAME: VARIOS RESUMEN\nCOMMENT: {LARGO_WRAP}\nRESTRICCIONES: SIN AVISO\nNAME_NORMAL: Varios Resumen"
+    with mock.patch.object(r, "construir_partes", return_value=("s", "u")), \
+            mock.patch.object(r, "llamar_modelo", side_effect=[respuesta, BUENO]), \
+            mock.patch.object(r, "version_normal", return_value=primera), \
+            mock.patch.object(r, "presentar_normal", return_value=segunda):
+        campos, avisos, _ = r.redactar({"texto": "X", "numero": "1"}, acortar=True)
+    assert campos["NORMAL"]["COMMENT"] == "corto"
+    assert "NAME: primero" in avisos and "COMMENT: segundo" in avisos
+    assert "NAME: segundo" not in avisos and "COMMENT: primero" not in avisos
+
+
+def test_la_normal_empieza_cada_frase_con_mayuscula():
+    texto, _ = r.fusionar_normal("LA HABANA. ATAQUES DE EEUU. CAMARA.", "Captado por cámara en los ataques de EEUU a La Habana")
+    assert ". Ataques de EEUU. Camara." in texto
+
+
+def test_varios_con_su_cargo_seguidos_no_es_cargo_delante():
+    avisa = lambda c: any("Cargo delante" in a for a in r.validar(campos(comment=c)))
+    assert not avisa(BUENO)
+    assert avisa("PARIS. DECLARACIONES DEL PRESIDENTE DE FRANCIA, EMMANUEL MACRON, SOBRE UCRANIA.")

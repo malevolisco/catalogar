@@ -981,7 +981,7 @@ class Worker(threading.Thread):
                 ficha[c] = campos.get(c, "")
             if campos.get("NORMAL"):
                 ficha["normal"] = campos["NORMAL"]        # viene de la misma llamada al modelo
-                ficha["normal_provisional"] = []
+                ficha["normal_provisional"] = campos.get("NORMAL_PROVISIONAL") or []
             ficha["avisos"] = avisos
             ficha["fotogramas"] = huella_fotogramas(datos.get("miniaturas"))   # para entrenar al aprobarla
             ficha["borrador"] = {c: campos.get(c, "") for c in CAMPOS}         # lo del modelo, para aprender al aprobarla
