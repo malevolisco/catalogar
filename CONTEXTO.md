@@ -165,10 +165,11 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   especificar" (dateline RECENT), y un item final {"pie": True, "texto": "Restricciones: ..."}; la restriccion del
   plano en "restriccion" (negrita en el panel). Numero solo en el panel (Adrian: al copiar sin numero); en el
   correo a Adrian van sin numero, separados por una linea en blanco.
-  LOCALIZADORES_VERSION = 7. Desde el 30 dic (Adrian: «la restriccion a parte... yo pongo un in/out y simplemente sea
+  LOCALIZADORES_VERSION = 8. Desde el 30 dic (Adrian: «la restriccion a parte... yo pongo un in/out y simplemente sea
   pegar la restriccion»; «en las imagenes fijas o fotos no pongas Sin sonido») la restriccion es un item propio
   {"solo_restriccion": True, "plano": "7-18"}, uno por tramo seguido con la misma y delante de su primer localizador;
-  y _sin_sonido_en_fijas quita «Sin sonido.» de fotos, satelite y capturas aunque el modelo lo ponga.
+  y _sin_sonido_en_fijas quita «Sin sonido.» de fotos, satelite y capturas aunque el modelo lo ponga. Tampoco llevan
+  «Imágenes de archivo.» (Adrian: «solo con la fecha vale»; ARCHIVO_RE la quita si hay fecha). RELEASED ON en la dateline.
 - Casilla «Con localizadores» (11 nov, encima de «Rehacer las ya hechas»): /api/lotes/numeros (JSON localizadores)
   y /api/lotes/lista (Form localizadores) ponen con_localizadores a todas las fichas; sin ella, solo las filas con
   TRATAR AGENCIA CON LOCALIZADORES.

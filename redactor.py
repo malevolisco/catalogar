@@ -1307,8 +1307,8 @@ Escribe siempre PAIS y CIUDAD de cada localizador: el programa quita los que no 
 - PAIS y CIUDAD: los de la dateline del plano, en español; la region de la ciudad entre parentesis si hace falta
   (SAN DIEGO (CALIFORNIA)). Si la dateline no es un lugar (INTERNET, GRAFICOS, EN EL AIRE, EN EL MAR, ESPACIO EXTERIOR,
   UBICACION DESCONOCIDA, SEDE DE NACIONES UNIDAS), va en CIUDAD y el PAIS vacio.
-- TEXTO: solo la descripcion, sin pais, ciudad ni fecha, con las marcas del material (SIN SONIDO, IMAGENES DE ARCHIVO,
-  VIDEO EN VERTICAL...). Sin numero delante.
+- TEXTO: solo la descripcion, sin pais, ciudad ni fecha, con las marcas del material (SIN SONIDO, INCLUYE
+  ROTULOS, VIDEO EN VERTICAL...). Sin numero delante.
 - RESTRICCION: la que afecta a RTVE en ese plano, con las formulas de la tabla del criterio; vacia si no tiene (nunca
   SIN AVISO: el pie lo pone el programa).
 AJUSTES DE ADRIAN (11/11/2026), mandan sobre las reglas de abajo: ciudadanos sin cargo que opinan (votantes, vecinos,
@@ -1321,6 +1321,7 @@ COMPARECENCIA CONJUNTA DE TO LAM, PRESIDENTE DE VIETNAM, CON SANAE TAKAICHI, PRI
 OTROS (30/12/2026): SIN SONIDO es solo para video grabado sin audio; las fotos, las imagenes de satelite, las capturas y
 cualquier otra imagen fija no lo llevan aunque la agencia diga MUTE. La restriccion nunca se escribe en TEXTO, solo en su
 campo RESTRICCION y con las mismas palabras en todos los planos que tienen la misma: el programa la saca aparte.
+IMAGENES DE ARCHIVO no se pone nunca, ni como marca ni en la descripcion: la fecha de cada localizador ya lo dice.
 Sin nada mas que las lineas pedidas: ni explicaciones, ni encabezados, ni bloques de codigo."""
 LOCALIZADORES_SYSTEM = """Te paso el shotlist ya partido: cada linea es un ID (un plano, o un grupo de ciudadanos que
 hablan seguidos) con su dateline tal cual la da la agencia, la restriccion de esa dateline y su contenido. Devuelve una
@@ -1344,7 +1345,7 @@ organizaciones, obras), y las siglas en mayusculas (ONU, OTAN, UE). Lo demas no 
 vocabulario y las mismas formulas, solo que bien escritas en minuscula.
 Ej.: Ucrania|Kiev|Declaraciones de Volodímir Zelenski, presidente de Ucrania, sobre el ataque|No usar en Rusia"""
 LOCALIZADOR_RE = re.compile(r"^\s*(\d{1,3}(?:\s*-\s*\d{1,3})?|-)?\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]+)\|?([^|]*)$")
-LOCALIZADORES_VERSION = 7            # sube cuando cambia como se sacan: las fichas hechas con otra se rehacen
+LOCALIZADORES_VERSION = 8            # sube cuando cambia como se sacan: las fichas hechas con otra se rehacen
 MIN_TEXTO_LOCALIZADORES = 80         # menos no es la ficha de la agencia (un titular suelto): no se gasta la llamada
 MESES_LETRA = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre").split()
 FECHA_RECIENTE = "RECIENTE"          # la agencia no da la fecha ("Recent")
@@ -1394,7 +1395,7 @@ _FECHA_EN = r"(?:[A-Z]+\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Z]+\.?\s+\d{4}|RECEN
 # Reuters: LUGAR EN MAYUSCULAS (NOVEMBER 3, 2026) (FUENTE - restriccion) ... ; tambien (RELEASED ...), (FILE - ...) y
 # (RECENT)
 DATELINE_REUTERS_RE = re.compile(
-    r"^\s*(?P<lugar>[A-Z0-9][A-Z0-9 .,'’/&-]{1,120}?)\s*\((?:[A-Z ]+?\s*[-–]\s*)?(?:RELEASED\s+)?(?P<fecha>" + _FECHA_EN +
+    r"^\s*(?P<lugar>[A-Z0-9][A-Z0-9 .,'’/&-]{1,120}?)\s*\((?:[A-Z ]+?\s*[-–]\s*)?(?:RELEASED\s+(?:ON\s+)?)?(?P<fecha>" + _FECHA_EN +
     r")\)(?P<resto>.*)$")
 # AP: Lugar, Region – 3 November 2026
 DATELINE_AP_RE = re.compile(r"^\s*(?P<lugar>[A-Z][^()\n]{1,100}?)\s+[-–]\s+(?P<fecha>\d{1,2}\s+[A-Za-z]+\s+\d{4})\s*$")
@@ -1550,6 +1551,9 @@ IMAGEN_FIJA_RE = re.compile(r"^(?:Fotos?|Fotografías?|Fotomontajes?|Capturas?|I
 MARCA_RE = re.compile(r"^(?:Sin sonido|Incluye r[oó]tulos|Im[aá]genes de archivo|V[ií]deo en vertical)\.\s*", re.I)
 
 
+ARCHIVO_RE = re.compile(r"(?:(?<=^)|(?<=\. ))Im[aá]genes de archivo\.\s*(?=\S)", re.I)
+
+
 def _sin_sonido_en_fijas(texto):
     """Quita la marca «Sin sonido.» si lo que describe el localizador son fotos o imagenes de satelite."""
     marcas, resto = [], texto
@@ -1585,7 +1589,11 @@ def _componer_lineas(lineas):
             partes.append(ciudad)
         if fecha and fecha != antes["fecha"]:
             partes.append(fecha)
-        partes.append(_sin_sonido_en_fijas(x["texto"]))
+        texto = _sin_sonido_en_fijas(x["texto"])
+        # la fecha ya dice que es de archivo (Adrian, 30 dic: «solo con la fecha vale»); sin fecha concreta, la marca se queda
+        if x["fecha"] and x["fecha"] != FECHA_RECIENTE:
+            texto = ARCHIVO_RE.sub("", texto, count=1) or texto
+        partes.append(texto)
         antes = {"pais": pais or None, "ciudad": ciudad or antes["ciudad"], "fecha": fecha or antes["fecha"]}
         if not restriccion:
             tramo = None
