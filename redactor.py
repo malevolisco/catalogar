@@ -1311,6 +1311,9 @@ VECINOS QUE CUENTAN... (o TESTIMONIO DE UN VECINO QUE CUENTA...). Varios que hab
 conjunta, rueda de prensa conjunta...) van en un solo localizador con los temas, juntando sus totales en un rango:
 COMPARECENCIA CONJUNTA DE TO LAM, PRESIDENTE DE VIETNAM, CON SANAE TAKAICHI, PRIMERA MINISTRA DE JAPON, SOBRE ... Y SOBRE
 ...; y el protocolo que los rodea (ceremonia de bienvenida, guardia de honor, saludos) se funde con ellos o va como NO.
+OTROS (30/12/2026): SIN SONIDO es solo para video grabado sin audio; las fotos, las imagenes de satelite, las capturas y
+cualquier otra imagen fija no lo llevan aunque la agencia diga MUTE. La restriccion nunca se escribe en TEXTO, solo en su
+campo RESTRICCION y con las mismas palabras en todos los planos que tienen la misma: el programa la saca aparte.
 Sin nada mas que las lineas pedidas: ni explicaciones, ni encabezados, ni bloques de codigo."""
 LOCALIZADORES_SYSTEM = """Te paso el shotlist ya partido: cada linea es un ID (un plano, o un grupo de ciudadanos que
 hablan seguidos) con su dateline tal cual la da la agencia, la restriccion de esa dateline y su contenido. Devuelve una
@@ -1334,7 +1337,7 @@ organizaciones, obras), y las siglas en mayusculas (ONU, OTAN, UE). Lo demas no 
 vocabulario y las mismas formulas, solo que bien escritas en minuscula.
 Ej.: Ucrania|Kiev|Declaraciones de Volodímir Zelenski, presidente de Ucrania, sobre el ataque|No usar en Rusia"""
 LOCALIZADOR_RE = re.compile(r"^\s*(\d{1,3}(?:\s*-\s*\d{1,3})?|-)?\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]+)\|?([^|]*)$")
-LOCALIZADORES_VERSION = 6            # sube cuando cambia como se sacan: las fichas hechas con otra se rehacen
+LOCALIZADORES_VERSION = 7            # sube cuando cambia como se sacan: las fichas hechas con otra se rehacen
 MIN_TEXTO_LOCALIZADORES = 80         # menos no es la ficha de la agencia (un titular suelto): no se gasta la llamada
 MESES_LETRA = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre").split()
 FECHA_RECIENTE = "RECIENTE"          # la agencia no da la fecha ("Recent")
@@ -1534,11 +1537,35 @@ def _guardar_respuesta(numero, texto):
         pass
 
 
+# lo que no se mueve no tiene sonido que echar de menos (Adrian, 30 dic). La foto de familia de una cumbre es video.
+IMAGEN_FIJA_RE = re.compile(r"^(?:Fotos?|Fotografías?|Fotomontajes?|Capturas?|Im[aá]gen(?:es)? (?:fijas?|de sat[eé]lite))\b"
+                            r"(?! de familia)", re.I)
+MARCA_RE = re.compile(r"^(?:Sin sonido|Incluye r[oó]tulos|Im[aá]genes de archivo|V[ií]deo en vertical)\.\s*", re.I)
+
+
+def _sin_sonido_en_fijas(texto):
+    """Quita la marca «Sin sonido.» si lo que describe el localizador son fotos o imagenes de satelite."""
+    marcas, resto = [], texto
+    while m := MARCA_RE.match(resto):
+        marcas.append(m.group(0))
+        resto = resto[m.end():]
+    if not IMAGEN_FIJA_RE.match(resto):
+        return texto
+    return "".join(x for x in marcas if not x.lower().startswith("sin sonido")) + resto
+
+
+def _unir_planos(a, b):
+    """«7» y «9-10» -> «7-10»."""
+    return f"{a.split('-')[0]}-{b.split('-')[-1]}" if a and b else a or b
+
+
 def _componer_lineas(lineas):
     """[{"plano", "pais", "ciudad", "fecha" (DD/MM/AAAA o RECIENTE), "texto", "restriccion"}] en orden -> los
-    localizadores: País. Ciudad. Fecha. Texto. [Restricción.] sin lo que no cambia respecto al anterior (una dateline que
-    no es un lugar va sin pais, y el siguiente vuelve a decir el suyo), y al final el pie «Restricciones:»."""
-    salida, antes = [], {"pais": None, "ciudad": None, "fecha": None}
+    localizadores: País. Ciudad. Fecha. Texto. sin lo que no cambia respecto al anterior (una dateline que
+    no es un lugar va sin pais, y el siguiente vuelve a decir el suyo), y al final el pie «Restricciones:».
+    La restriccion va aparte ({"solo_restriccion": True}), una sola para los localizadores seguidos que tienen la misma y
+    delante del primero: Adrian marca un in/out del tramo entero y la pega (30 dic)."""
+    salida, antes, tramo = [], {"pais": None, "ciudad": None, "fecha": None}, None
     for x in lineas:
         pais, ciudad, restriccion = x["pais"], x["ciudad"], x["restriccion"]
         if restriccion.upper().startswith("SIN AVISO"):
@@ -1551,14 +1578,18 @@ def _componer_lineas(lineas):
             partes.append(ciudad)
         if fecha and fecha != antes["fecha"]:
             partes.append(fecha)
-        partes += [x["texto"], restriccion]
+        partes.append(_sin_sonido_en_fijas(x["texto"]))
         antes = {"pais": pais or None, "ciudad": ciudad or antes["ciudad"], "fecha": fecha or antes["fecha"]}
-        item = {"plano": x["plano"], "texto": ". ".join(p for p in partes if p) + "."}
-        if restriccion:
-            item["restriccion"] = restriccion + "."
-        salida.append(item)
+        if not restriccion:
+            tramo = None
+        elif tramo and tramo["texto"] == restriccion + ".":
+            tramo["plano"] = _unir_planos(tramo["plano"], x["plano"])
+        else:
+            tramo = {"plano": x["plano"], "solo_restriccion": True, "texto": restriccion + "."}
+            salida.append(tramo)
+        salida.append({"plano": x["plano"], "texto": ". ".join(p for p in partes if p) + "."})
     if salida:
-        vistas = list(dict.fromkeys(i["restriccion"] for i in salida if i.get("restriccion")))
+        vistas = list(dict.fromkeys(i["texto"] for i in salida if i.get("solo_restriccion")))
         pie = "Restricciones: " + (" ".join(vistas) if vistas else "Sin aviso.")
         salida.append({"plano": "", "pie": True, "texto": pie})
     return salida

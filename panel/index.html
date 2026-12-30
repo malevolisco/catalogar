@@ -1480,7 +1480,7 @@
       + (f.alerta ? `<div class="notas alerta"><p>${esc(f.alerta)}</p></div>` : "")
       + ((f.avisos || []).length ? `<div class="notas">${f.avisos.map(a => `<p>${esc(a)}</p>`).join("")}</div>` : "")
       + (faltaNormal ? `<div class="notas"><p>${provisional ? "Puede tener nombres propios en minúscula o sin tilde." : "Esta ficha todavía está en mayúsculas."} Pulsa «Pasar a texto normal».</p></div>` : "")
-      + (f.con_localizadores ? `<div class="notas"><p><a href="#localizadores/${esc(lote.id)}/${esc(f.id)}" data-locs>Ver localizadores${(f.localizadores || []).filter(x => !x.pie).length ? " (" + f.localizadores.filter(x => !x.pie).length + ")" : ""}</a></p></div>` : "")
+      + (f.con_localizadores ? `<div class="notas"><p><a href="#localizadores/${esc(lote.id)}/${esc(f.id)}" data-locs>Ver localizadores${soloLocs(f).length ? " (" + soloLocs(f).length + ")" : ""}</a></p></div>` : "")
       + `<div class="acciones-ficha">
            <button class="b mini" data-copiar>Copiar las cuatro líneas</button>
            <button class="b mini" data-buena>Buena</button>
@@ -2084,6 +2084,7 @@
     }
     pintarLocalizadores();
   }
+  const soloLocs = f => (f.localizadores || []).filter(x => !x.pie && !x.solo_restriccion);   // sin restricciones ni pie
   function pintarLocalizadores() {
     const caja = $("lista-localizadores");
     const items = locsDatos;
@@ -2097,15 +2098,18 @@
     }
     const m = location.hash.match(/^#localizadores\/([^/]+)\/(.+)$/);
     if (m) locsDesplegados.add(`${m[1]}/${m[2]}`);
-    // numerados solo aqui (al copiar van sin numero); la restriccion del plano, en negrita; el pie, sin numero
+    // numerados solo aqui (al copiar van sin numero); la restriccion va aparte, en negrita, con los planos que abarca (en
+    // los de antes del 30 dic, al final de su localizador); ni ella ni el pie llevan numero
     const conNegrita = x => x.restriccion && x.texto.endsWith(x.restriccion)
       ? esc(x.texto.slice(0, -x.restriccion.length)) + `<strong>${esc(x.restriccion)}</strong>` : esc(x.texto);
-    const linea = (x, i) => `<div class="campo">
-        <span class="nombre-campo">${x.pie ? "Pie" : (i + 1) + "." + (x.plano ? ` <span class="pista">plano ${esc(x.plano)}</span>` : "")}</span>
-        <div class="texto" data-loc="${i}" title="Pulsa para copiar">${conNegrita(x)}</div></div>`;
+    const planos = x => x.plano ? `<span class="pista">${x.plano.includes("-") ? "planos" : "plano"} ${esc(x.plano)}</span>` : "";
+    const linea = (x, i, locs) => `<div class="campo">
+        <span class="nombre-campo">${x.pie ? "Pie" : x.solo_restriccion ? "Restricción " + planos(x)
+          : locs.slice(0, i + 1).filter(y => !y.pie && !y.solo_restriccion).length + ". " + planos(x)}</span>
+        <div class="texto" data-loc="${i}" title="Pulsa para copiar">${x.solo_restriccion ? `<strong>${esc(x.texto)}</strong>` : conNegrita(x)}</div></div>`;
     caja.innerHTML = `<div class="lista">` + items.map(({ lote, creado, f }) => {
       const locs = f.localizadores || [];
-      const cuantos = locs.filter(x => !x.pie).length;
+      const cuantos = soloLocs(f).length;
       const estado = f.estado !== "hecha" ? (f.estado === "error" ? "La ficha ha dado error: los localizadores salen cuando se haga." : "En cola o redactándose: los localizadores salen al terminar la ficha.")
                    : f.localizadores_fallo ? "No se han podido sacar: mira el aviso de la ficha. Vuelve a subir la lista para intentarlo otra vez."
                    : !cuantos ? "El shotlist no tiene nada que marcar: ni declaraciones ni planos que sean recursos reutilizables." : "";

@@ -367,7 +367,7 @@ def pistas(situaciones):
         lineas.append(f"- Restriccion territorial que no afecta a España ({terr}): se ignora")
     for clave in ("archivo", "mudo", "ia", "bruto", "obituario", "correccion"):
         if clave in situaciones["claves"]:
-            nota = (": SIN SONIDO solo si es video grabado sin audio; en capturas, fotos o publicaciones en redes no se marca"
+            nota = (": SIN SONIDO solo si es video grabado sin audio; en fotos, imagenes de satelite, capturas o publicaciones en redes no se marca"
                     if clave == "mudo" else "")
             lineas.append(f"- Situacion: {clave} ({situaciones['evidencia'].get(clave, '')}){nota}")
     if not lineas and not [c for c in situaciones["claves"] if c not in ("horizon", "recent")]:
