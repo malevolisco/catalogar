@@ -144,6 +144,7 @@ def redactar_ficha(ficha, con_locs=False):
     campos, avisos, _ = redactar(ficha)
     ficha.update({c: campos.get(c, "") for c in ("ENVIO", "NAME", "COMMENT", "RESTRICCIONES")})
     ficha["normal"] = campos.get("NORMAL")
+    ficha["normal_provisional"] = campos.get("NORMAL_PROVISIONAL") or []
     ficha["avisos"] = list(ficha.get("avisos") or []) + list(avisos)
     if con_locs and ficha.get("con_localizadores"):
         from redactor import localizadores

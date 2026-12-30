@@ -179,3 +179,19 @@ def test_recent_solo_si_es_un_recent():
 def test_recent_en_el_criterio():
     for fichero in ("reglas_patrones.md", "reglas.md", "reglas_ligeras.md"):
         assert "RESUMEN OCTUBRE A DICIEMBRE 2026" in (RAIZ / fichero).read_text(encoding="utf-8"), fichero
+
+
+def test_wrap_de_varios_envios_pide_un_comment_corto_y_redactado():
+    """Adrian, 30 dic: los WRAP (resumen de varios envios) van con VARIOS RESUMEN y un COMMENT corto, sin listas."""
+    texto = ("VIDEO SHOWS: WRAP OF EDITS FOLLOWING ANNOUNCEMENT\nHAVANA, CUBA (DECEMBER 28, 2026) (CUBAVISION - Access all)\n"
+             "1. MINISTER ENTERING PRESS CONFERENCE ROOM\n2. (SOUNDBITE) (Spanish) CUBA'S FOREIGN MINISTER BRUNO RODRIGUEZ, SAYING:")
+    for headline, slug, cuerpo in (("Reactions to strikes", "CUBA-CRISIS", texto), ("WRAP: Trump vows", "CUBA", "SHOWS: X"),
+                                   ("Trump vows", "CUBA-CRISIS/WRAP", "SHOWS: X")):
+        f = {"agencia": "REUTERS", "headline": headline, "slug": slug, "texto": cuerpo, "fecha": "29/12/2026"}
+        detectar(f)
+        assert "wrap" in f["situaciones"]["claves"] and "VARIOS RESUMEN" in f["pistas"], headline
+        assert not f["acto"] and "Tipo de acto" not in f["pistas"]           # junta varios actos: ninguno manda
+    for headline, slug in (("Protesters wrap building in flags", "FRANCE-PROTEST"), ("Fashion week wraps up", "ITALY-FASHION")):
+        f = {"agencia": "REUTERS", "headline": headline, "slug": slug, "texto": "SHOWS: WRAPPED PARCELS", "fecha": "29/12/2026"}
+        detectar(f)
+        assert "wrap" not in f["situaciones"]["claves"], headline

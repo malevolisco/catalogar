@@ -1102,7 +1102,10 @@ def fusionar_normal(original, candidato):
             nucleo = w.strip(signos)
             delante = w[:len(w) - len(w.lstrip(signos))]
             detras = w[len(delante) + len(nucleo):]
-            salida.append(delante + (elegidas[i].strip(signos) or nucleo) + detras)
+            palabra = elegidas[i].strip(signos) or nucleo
+            if i == 0 or re.search(r"[.!?]$", orig[i - 1]):      # si en la propuesta iba a media frase
+                palabra = palabra[:1].upper() + palabra[1:]
+            salida.append(delante + palabra + detras)
         else:
             salida.append(_forma_suelta(w, inicio))
             sueltas += bool(re.search(r"[A-ZÑ]", w))
@@ -1769,7 +1772,8 @@ def validar(campos):
                       r"(AÑOS|MESES|DIAS|HORAS|EUROS|DOLARES|LIBRAS|METROS|KILOMETROS|POR CIENTO)\b", comment)
         if m:
             avisos.append(f"Cantidad con unidad en letra ({m.group(0)}): con unidad va siempre en cifra")
-        m = CARGO_DELANTE_RE.search(comment)
+        # tras una coma, el cargo es de la persona de antes: DE DONALD TRUMP, PRESIDENTE DE EEUU, BRUNO RODRIGUEZ, MINISTRO...
+        m = next((m for m in CARGO_DELANTE_RE.finditer(comment) if not comment[:m.start()].endswith(", ")), None)
         if m:
             avisos.append(f"Cargo delante del nombre ({m.group(0)[:50]}): NOMBRE APELLIDO, CARGO")
         tras = re.sub(r"^[^.]*\.\s*", "", comment, count=1)
@@ -1889,23 +1893,40 @@ MAX_COMMENT = 400      # objetivo: a esto se recorta
 TOPE_COMMENT = 500     # margen: por debajo de esto no se toca ni se avisa
 
 
+def comment_roto(original, cand):
+    """True si al acortar se ha quedado en una lista de nombres (Adrian, 30 dic, «inadmisible»): ya no dice de que
+    material hablado se trata, o hay una frase que es solo una persona («DONALD TRUMP, PRESIDENTE DE EEUU.») que en el
+    original iba detras de su descriptor."""
+    if any(h in original for h in HABLADOS) and not any(h in cand for h in HABLADOS):
+        return True
+    frases = lambda t: [f.strip() for f in re.split(r"\.\s+", t.rstrip("."))]
+    persona = re.compile(r"^((?:[A-ZÑ]+(?:-[A-ZÑ]+)? ){1,4}[A-ZÑ]+(?:-[A-ZÑ]+)?), ")
+    antes = {m.group(1) for f in frases(original) if (m := persona.match(f))}
+    return any((m := persona.match(f)) and m.group(1) in original and m.group(1) not in antes for f in frases(cand))
+
+
 def acortar_comment(comment, model="sonnet", extra_args=None, timeout=120, intentos=2):
     """Segunda pasada: reescribe un COMMENT demasiado largo. Insiste hasta 'intentos' veces
-    y se queda con la version mas corta que sea valida. Si ninguna sirve, devuelve el original."""
-    mejor = comment
+    y se queda con la version mas corta que sea valida. Si ninguna sirve, devuelve el original:
+    mejor largo (y con su aviso) que roto."""
+    mejor, pega = comment, ""
     for intento in range(1, intentos + 1):
         objetivo = MAX_COMMENT - 50
         prompt = (
             f"Este es el COMMENT de una ficha de archivo audiovisual y tiene {len(mejor)} caracteres. "
-            f"Reescribelo en MENOS DE {objetivo} CARACTERES, que es obligatorio, conservando: el LUGAR inicial "
-            "con su punto, las personas con nombre y cargo completo, el hecho principal "
-            "y la frase INCLUYE si la hay. Quita en este orden: 1) contexto del STORY (antecedentes, cifras "
-            "generales, frase final de cronica, fechas), 2) el detalle de lo que dice cada persona, dejando quien es "
-            "y el asunto, 3) adjetivos y matices. Nunca quites a una persona que habla, el LUGAR, el descriptor del "
-            "material, un resultado deportivo ni una pieza del INCLUYE. Nunca abrevies ni acortes una palabra (PRESIDENTE, "
-            "nunca PTE.; PRIMER MINISTRO, nunca PREMIER) ni uses dos puntos: se quitan frases, no letras. Estilo nominal, "
-            "todo en mayusculas sin tildes pero con Ñ, sin fechas, termina en punto. Devuelve solo el texto del "
-            "COMMENT, sin etiqueta ni explicaciones.\n\n" + mejor
+            f"Reescribelo en unos {objetivo} caracteres (nunca mas de {TOPE_COMMENT - 20}), conservando: el LUGAR "
+            "inicial con su punto, el hecho principal que se ve, las personas que hablan con nombre y cargo completo, el "
+            "descriptor de lo hablado delante de ellas y la frase INCLUYE si la hay. Quita en este orden: 1) contexto del "
+            "STORY (antecedentes, cifras generales, frase final de cronica, fechas), 2) lo que dice cada persona, dejando "
+            "quien es y el asunto comun, 3) adjetivos y matices. Si hablan varias personas, JUNTALAS EN UNA SOLA FRASE "
+            "detras del descriptor: DECLARACIONES DE NOMBRE APELLIDO, CARGO, NOMBRE APELLIDO, CARGO, Y NOMBRE APELLIDO, "
+            "CARGO, SOBRE EL ASUNTO (DECLARACIONES vale para todas si cada una habla en un acto distinto). Tiene que "
+            "seguir siendo una descripcion redactada, con frases completas: PROHIBIDO dejar a una persona sola como frase "
+            "(DONALD TRUMP, PRESIDENTE DE EEUU.) o una lista de nombres o de palabras clave. Nunca quites a una persona que "
+            "habla, el LUGAR, un resultado deportivo ni una pieza del INCLUYE. Nunca abrevies ni acortes una palabra "
+            "(PRESIDENTE, nunca PTE.; PRIMER MINISTRO, nunca PREMIER) ni uses dos puntos: se quitan frases, no letras. "
+            "Estilo nominal, todo en mayusculas sin tildes pero con Ñ, sin fechas, termina en punto. Devuelve solo el "
+            "texto del COMMENT, sin etiqueta ni explicaciones.\n\n" + pega + mejor
         )
         try:
             salida = llamar_modelo("Eres un documentalista de archivo audiovisual. Respondes solo con el texto pedido.",
@@ -1918,14 +1939,15 @@ def acortar_comment(comment, model="sonnet", extra_args=None, timeout=120, inten
         # mismo criterio de LUGAR que el validador: admite comas y puntos dentro del parentesis
         valido = bool(cand) and re.match(r"^[A-ZÑ][A-ZÑ0-9 (),.\-]*?\.(\s|$)", cand) and cand.endswith(".")
         # una version con palabras abreviadas o con dos puntos no vale: mejor el COMMENT largo que uno mutilado
-        if valido and (re.search(r"[:;]", cand) or ABREVIATURA_RE.search(cand)):
+        if valido and (re.search(r"[:;]", cand) or ABREVIATURA_RE.search(cand) or comment_roto(comment, cand)):
             valido = False
         if valido and len(cand) < len(mejor):
-            mejor = cand
+            mejor, pega = cand, ""
             if len(mejor) <= TOPE_COMMENT:
                 return mejor
         else:
-            break
+            pega = ("(Una version anterior no ha valido: tenia nombres sueltos como frase, habia perdido el descriptor de lo "
+                    "hablado, llevaba dos puntos o abreviaturas, o no era mas corta. No repitas eso.)\n\n")
     return mejor
 
 
@@ -2035,6 +2057,7 @@ def redactar(ficha, model=None, extra_args=None, timeout=None, acortar=None):
         raise RedactorError("No se han encontrado las lineas NAME/COMMENT en la respuesta:\n" + salida[:1500])
     campos["NAME"], signos_name = limpiar_name(normalizar(campos["NAME"]))
     campos["COMMENT"] = normalizar(campos["COMMENT"])
+    comment_largo = campos["COMMENT"]
     HILO.acortado = bool(acortar and len(campos["COMMENT"]) > TOPE_COMMENT)
     if HILO.acortado:
         campos["COMMENT"] = acortar_comment(campos["COMMENT"])
@@ -2067,12 +2090,7 @@ def redactar(ficha, model=None, extra_args=None, timeout=None, acortar=None):
                           "(si lo pide con otras palabras, añadelo a mano)")
     # el tipo de acto que dice la ficha frente al del shotlist y al de la imagen
     avisos += comparar_acto(ficha, campos, imagen)
-    # version en escritura normal generada en la misma llamada: palabra a palabra, las que
-    # el modelo cambio se pasan a minuscula sin el; nunca queda un campo en mayusculas
-    propuesta = {c: campos.pop(c + "_NORMAL", "") for c in ("NAME", "COMMENT", "RESTRICCIONES")}
-    if any(propuesta.values()):
-        campos["NORMAL"], avisos_normal = version_normal(campos, propuesta)
-        avisos += avisos_normal
+    propuesta = {c: campos.pop(c + "_NORMAL", "") for c in ("NAME", "COMMENT", "RESTRICCIONES")}   # abajo, al final
     texto_ficha = (ficha.get("texto") or "").upper()
     todo = campos["NAME"] + " " + campos["COMMENT"]
     hablado = next((h for h in HABLADOS if h in todo), None)
@@ -2129,6 +2147,18 @@ def redactar(ficha, model=None, extra_args=None, timeout=None, acortar=None):
         avisos.append("La agencia dice que la imagen lleva texto o graficos y el COMMENT no dice INCLUYE ROTULOS")
     elif de_cadena and "ROTULOS" not in campos["COMMENT"]:
         avisos.append("Material de cadena o de camara de seguridad: suele llevar rotulos, comprobar en el video")
+    # version en escritura normal generada en la misma llamada: palabra a palabra, las que el modelo cambio se pasan a
+    # minuscula sin el; nunca queda un campo en mayusculas. Aqui, con los campos ya como van a quedar
+    if any(propuesta.values()):
+        campos["NORMAL"], avisos_normal = version_normal(campos, propuesta)
+        if HILO.acortado and campos["COMMENT"] != comment_largo:
+            # la que vino era la del COMMENT largo: las palabras nuevas del corto quedarian sin tilde ni mayuscula
+            try:
+                nuevo, avisos_normal = presentar_normal(campos)
+                campos["NORMAL"]["COMMENT"] = nuevo["COMMENT"]
+            except RedactorError:
+                campos["NORMAL_PROVISIONAL"] = ["COMMENT"]
+        avisos += avisos_normal
     if (re.search(r"\bSTILLS?\b|STILL (PHOTO|IMAGE)|PHOTOGRAPHS?|\bPHOTOS\b", texto_ficha)
             and not re.search(r"\bFOTOS\b|FOTOGRAFIAS", campos["COMMENT"])):
         avisos.append("El envio trae fotos fijas y el COMMENT no las menciona: van en el INCLUYE")

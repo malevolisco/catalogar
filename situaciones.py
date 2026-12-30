@@ -206,6 +206,9 @@ REGLAS = [
          formula=None, cruce=None,
          aviso="Envio RECENT de Reuters: el NAME lleva RESUMEN y los meses que abarca"),
     # reportajes Horizon de AP: llevan HZ en el titulo ("HZ Haiti Gangs"); Adrian los quiere con mas mimo
+    # --- resumen de varios envios sobre un mismo asunto (WRAP en el titular, o dicho en el texto)
+    dict(clave="wrap", donde=("titulo", "todo"),
+         rx=_r(r"^\s*WRAP\s*:|[-/]WRAP\b|\bWRAP\s+(?:OF\s+EDITS|NUMBER\s+\d)|\bTHIS\s+EDIT\s+IS\s+A\s+WRAP\b", re.M)),
     dict(clave="horizon", donde=("titulo",), solo_agencia="AP",
          rx=_r(r"(?:^|[\s(\[/_-])HZ(?=[\s)\]/:_-]|$)|\bAP\s+HORIZONS?\b", re.M),
          formula=None, cruce=None,
@@ -298,9 +301,11 @@ def detectar(ficha):
     situaciones = {"esperadas": esperadas, "claves": claves, "evidencia": evidencia, "territorios_ajenos": ajenos}
     if "recent" in claves:
         situaciones["meses"] = meses_que_abarca(ficha.get("texto") or "")
-    # tipo de acto (rueda de prensa, declaraciones, entrevista...) segun el shotlist
-    clase, pista = acto_por_texto(ficha)
-    if clase:
+    # tipo de acto (rueda de prensa, declaraciones, entrevista...) segun el shotlist. Un WRAP junta varios: ninguno manda
+    clase, pista = acto_por_texto(ficha) if "wrap" not in claves else (None, "")
+    if "wrap" in claves:
+        pass
+    elif clase:
         situaciones["acto"] = {"clase": clase, "evidencia": pista[:120]}
     else:
         # alguien con cargo habla, pero el texto no dice el acto: pista floja, no fija el acto (la imagen sigue contando)
@@ -351,6 +356,16 @@ def pista_recent(meses):
             "El COMMENT, como cualquier envio de agencia")
 
 
+PISTA_WRAP = ("- Resumen (WRAP) de Reuters o AP: junta varios envios sobre un mismo asunto, grabados en sitios y actos "
+              "distintos. Lo que importa es que se encuentre y que se entienda de un vistazo, no el detalle de cada pieza. "
+              "NAME: VARIOS RESUMEN y el asunto (si todo el material es de un solo pais, ese pais en lugar de VARIOS). "
+              "COMMENT CORTO, unos 300 caracteres y nunca mas de 420: VARIAS LOCALIZACIONES. Despues, una o dos frases con "
+              "las imagenes del hecho y UNA SOLA frase con todos los que hablan, cada uno con nombre y cargo, detras de "
+              "DECLARACIONES DE (vale para todos aunque cada uno hable en un acto distinto). No va una frase por pieza, ni "
+              "lo que dice cada uno, ni en que acto; y nunca una persona sola como frase. Ej.: VARIOS RESUMEN REACCIONES "
+              "ALTO EL FUEGO NAVIDAD UCRANIA Y RUSIA / VARIAS LOCALIZACIONES. REACCIONES AL ALTO EL FUEGO DE NAVIDAD ENTRE "
+              "RUSIA Y UCRANIA EN KIEV, ZAPORIYIA Y MOSCU. DECLARACIONES DE DMITRI PESKOV, PORTAVOZ DEL KREMLIN, SOBRE LAS "
+              "TREGUAS ACORDADAS. Si es un resumen deportivo, manda el patron de deporte")
 PISTA_HORIZON = ("- Reportaje Horizon de AP (HZ en el titular): no es una noticia del dia sino un reportaje elaborado, y va "
                  "con mas cuidado que una ficha normal. Patron de reportaje, recursos primero. El NAME dice el asunto del "
                  "reportaje, no solo el lugar. El COMMENT describe con detalle, en el orden del montaje, los lugares, "
@@ -370,12 +385,14 @@ def pistas(situaciones):
             nota = (": SIN SONIDO solo si es video grabado sin audio; en fotos, imagenes de satelite, capturas o publicaciones en redes no se marca"
                     if clave == "mudo" else "")
             lineas.append(f"- Situacion: {clave} ({situaciones['evidencia'].get(clave, '')}){nota}")
-    if not lineas and not [c for c in situaciones["claves"] if c not in ("horizon", "recent")]:
+    if not lineas and not [c for c in situaciones["claves"] if c not in ("horizon", "recent", "wrap")]:
         lineas.append("- Ninguna restriccion reconocida en el texto: si no ves otra, RESTRICCIONES es SIN AVISO")
     if "horizon" in situaciones["claves"]:
         lineas.append(PISTA_HORIZON)
     if "recent" in situaciones["claves"]:
         lineas.append(pista_recent(situaciones.get("meses", "")))
+    elif "wrap" in situaciones["claves"]:
+        lineas.append(PISTA_WRAP)
     acto = situaciones.get("acto")
     if acto:
         linea = f"- Tipo de acto segun el shotlist: {DESCRIPTOR_TEXTO[acto['clase']]} (\"{acto['evidencia']}\")"

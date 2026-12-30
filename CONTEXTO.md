@@ -89,6 +89,11 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   Corregir en el panel es sobre lo que se ve: servidor._corregida saca de ahi la version interna. Si el modelo no
   contesta, la normal se hace sin el y queda apuntada en ficha["normal_provisional"] (campos): aviso, boton «Pasar a
   texto normal» y se vuelve a pedir al mandarla por correo.
+  WRAP y COMMENT acortado (30 dic, Adrian: "inadmisible"; un WRAP de Cuba salio como lista de nombres): situaciones
+  "wrap" -> PISTA_WRAP (VARIOS RESUMEN, COMMENT corto con todos los que hablan en una frase) y no fija el acto.
+  acortar_comment junta a los que hablan y comment_roto() rechaza listas de nombres o sin descriptor (se reintenta y, si
+  no, queda el largo con su aviso). Si se acorta, la escritura normal del COMMENT se pide otra vez (presentar_normal):
+  la que venia era del largo; si falla, NORMAL_PROVISIONAL. La normal se saca al final, tras quitar_rotulos.
   Buzon (24 dic, Adrian: "quitame para todos EXCEPTO PARA MI, lo de que identifique el catalogador... responde
   solo a quien te envie el mail"; "A SILVIA TAMBIEN DEJASELO"): reparte_por_catalogador(p) = es_para_mi(remitente) o
   agenda en correo_reparten (defecto ["Silvia"], por nombre o primera palabra); si no, ninguna
