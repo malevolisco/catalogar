@@ -169,7 +169,7 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   pegar la restriccion»; «en las imagenes fijas o fotos no pongas Sin sonido») la restriccion es un item propio
   {"solo_restriccion": True, "plano": "7-18"}, uno por tramo seguido con la misma y delante de su primer localizador;
   y _sin_sonido_en_fijas quita «Sin sonido.» de fotos, satelite y capturas aunque el modelo lo ponga. Tampoco llevan
-  «Imágenes de archivo.» (Adrian: «solo con la fecha vale»; ARCHIVO_RE la quita si hay fecha). RELEASED ON en la dateline.
+  «Imágenes de archivo.» (Adrian: «solo con la fecha vale»; _sin_marca_de_archivo la quita si hay fecha). RELEASED ON en la dateline.
 - Casilla «Con localizadores» (11 nov, encima de «Rehacer las ya hechas»): /api/lotes/numeros (JSON localizadores)
   y /api/lotes/lista (Form localizadores) ponen con_localizadores a todas las fichas; sin ella, solo las filas con
   TRATAR AGENCIA CON LOCALIZADORES.

@@ -1321,7 +1321,8 @@ COMPARECENCIA CONJUNTA DE TO LAM, PRESIDENTE DE VIETNAM, CON SANAE TAKAICHI, PRI
 OTROS (30/12/2026): SIN SONIDO es solo para video grabado sin audio; las fotos, las imagenes de satelite, las capturas y
 cualquier otra imagen fija no lo llevan aunque la agencia diga MUTE. La restriccion nunca se escribe en TEXTO, solo en su
 campo RESTRICCION y con las mismas palabras en todos los planos que tienen la misma: el programa la saca aparte.
-IMAGENES DE ARCHIVO no se pone nunca, ni como marca ni en la descripcion: la fecha de cada localizador ya lo dice.
+IMAGENES DE ARCHIVO no se pone, ni como marca ni en la descripcion: la fecha de cada localizador ya lo dice. Solo si la
+dateline es de archivo y no da una fecha concreta.
 Sin nada mas que las lineas pedidas: ni explicaciones, ni encabezados, ni bloques de codigo."""
 LOCALIZADORES_SYSTEM = """Te paso el shotlist ya partido: cada linea es un ID (un plano, o un grupo de ciudadanos que
 hablan seguidos) con su dateline tal cual la da la agencia, la restriccion de esa dateline y su contenido. Devuelve una
@@ -1551,7 +1552,10 @@ IMAGEN_FIJA_RE = re.compile(r"^(?:Fotos?|Fotografías?|Fotomontajes?|Capturas?|I
 MARCA_RE = re.compile(r"^(?:Sin sonido|Incluye r[oó]tulos|Im[aá]genes de archivo|V[ií]deo en vertical)\.\s*", re.I)
 
 
-ARCHIVO_RE = re.compile(r"(?:(?<=^)|(?<=\. ))Im[aá]genes de archivo\.\s*(?=\S)", re.I)
+def _sin_marca_de_archivo(texto):
+    """Quita la marca «Imágenes de archivo.» este donde este; si no habia nada mas, se deja."""
+    frases = [f for f in re.split(r"(?<=\.)\s+", texto) if not re.fullmatch(r"im[aá]genes de archivo\.?", f.strip(), re.I)]
+    return " ".join(frases).rstrip(".") or texto
 
 
 def _sin_sonido_en_fijas(texto):
@@ -1591,8 +1595,8 @@ def _componer_lineas(lineas):
             partes.append(fecha)
         texto = _sin_sonido_en_fijas(x["texto"])
         # la fecha ya dice que es de archivo (Adrian, 30 dic: «solo con la fecha vale»); sin fecha concreta, la marca se queda
-        if x["fecha"] and x["fecha"] != FECHA_RECIENTE:
-            texto = ARCHIVO_RE.sub("", texto, count=1) or texto
+        if fecha and fecha != fecha_en_letra(FECHA_RECIENTE):
+            texto = _sin_marca_de_archivo(texto)
         partes.append(texto)
         antes = {"pais": pais or None, "ciudad": ciudad or antes["ciudad"], "fecha": fecha or antes["fecha"]}
         if not restriccion:

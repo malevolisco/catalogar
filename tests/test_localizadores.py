@@ -435,8 +435,17 @@ def test_sin_imagenes_de_archivo_porque_la_fecha_ya_lo_dice():
                  "3|Francia|París|Imágenes de archivo. Tráfico|\n")
     with mock.patch("redactor.llamar_modelo", return_value=respuesta) as llamada:
         locs, _ = redactor.localizadores({"texto": texto, "numero": "1"})
-    assert "IMAGENES DE ARCHIVO no se pone nunca" in llamada.call_args.args[0]
+    assert "IMAGENES DE ARCHIVO no se pone, ni como marca" in llamada.call_args.args[0]
     assert [x["texto"] for x in locs[:-1]] == [
         "Emiratos Árabes Unidos. Abu Dabi. 14 de noviembre de 2010. Fotos de Sebastian Vettel.",
         "Reino Unido. Silverstone. 25 de agosto de 1949. Sin sonido. Victoria de Alberto Ascari.",
         "Francia. París. Fecha reciente sin especificar. Imágenes de archivo. Tráfico."]       # sin fecha, si se dice
+    # este donde este la marca, y solo si de verdad sale una fecha (el metodo libre la escribe el modelo)
+    def sale(texto, fecha):
+        return redactor._componer_lineas([{"plano": "1", "pais": "", "ciudad": "Imola", "fecha": fecha, "texto": texto,
+                                           "restriccion": ""}])[0]["texto"]
+    assert sale("Tráfico en el centro. Imágenes de archivo", "01/05/2024") == "Imola. 1 de mayo de 2024. Tráfico en el centro."
+    assert sale("Tráfico. Imágenes de archivo. De noche", "01/05/2024") == "Imola. 1 de mayo de 2024. Tráfico. De noche."
+    assert sale("Imágenes de archivo", "01/05/2024") == "Imola. 1 de mayo de 2024. Imágenes de archivo."
+    assert sale("Imágenes de archivo. Tráfico", "2010") == "Imola. Imágenes de archivo. Tráfico."
+    assert sale("Imágenes de archivo. Tráfico", "Reciente") == "Imola. Fecha reciente sin especificar. Imágenes de archivo. Tráfico."
