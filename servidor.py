@@ -1528,15 +1528,21 @@ def pagina():
     if not PANEL_PATH.exists():
         return HTMLResponse("<p>Falta panel/index.html</p>", status_code=500)
     # la huella va dentro de la pagina: si el servidor se actualiza, la pagina abierta lo ve y se recarga
-    html = PANEL_PATH.read_text(encoding="utf-8").replace("__HUELLA_PANEL__", huella_panel())
+    html = PANEL_PATH.read_text(encoding="utf-8").replace("__HUELLA_PANEL__", huella_panel()).replace("__ASPECTO__", aspecto())
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
 _HUELLA = {"marca": None, "huella": ""}
 
 
+def aspecto():
+    """El aspecto de la pagina (Admin → Ajustes): "clasico", estilo Win 98, o "normal", que es todo lo demas."""
+    return "clasico" if CFG.get("aspecto") == "clasico" else "normal"
+
+
 def huella_panel():
-    """Huella de panel/index.html (cambia con cada version que lo toca); se recalcula solo si cambia el fichero."""
+    """Huella de panel/index.html (cambia con cada version que lo toca y con el aspecto elegido); se recalcula solo si
+    cambia el fichero."""
     try:
         marca = PANEL_PATH.stat().st_mtime_ns
     except OSError:
@@ -1544,7 +1550,7 @@ def huella_panel():
     if _HUELLA["marca"] != marca:
         import hashlib
         _HUELLA.update(marca=marca, huella=hashlib.sha1(PANEL_PATH.read_bytes()).hexdigest()[:12])
-    return _HUELLA["huella"]
+    return _HUELLA["huella"] + ("-clasico" if aspecto() == "clasico" else "")
 
 
 @app.get("/api/estado")
