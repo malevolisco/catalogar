@@ -226,8 +226,8 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   arranca, restaurar_anterior() desde _anterior/ y VERSION_MALA para no reinstalarla. Pruebas: tests/ (pytest),
   pruebas.yml en cada PR y paso "Pruebas" en release.yml: si falla, no se publica.
 - Aspecto clasico (1 ene 2027, Adrian: «como quedaria con una estetica de win 98? sobria»; «a elegir en Admin»): ajuste
-  `aspecto` (normal | clasico), servidor.aspecto() lo pone en `<html data-aspecto>` y en la huella, asi las paginas abiertas
-  se recargan. En panel/index.html va al final de la cabeza (`<style id="aspecto-clasico" media="not all">`, se enciende
+  `aspecto` (normal | clasico), servidor.aspecto() lo pone en `<html data-aspecto>` y al final de la huella, asi las paginas
+  abiertas cambian sin recargarse (ponerAspecto). En panel/index.html va al final de la cabeza (`<style id="aspecto-clasico" media="not all">`, se enciende
   solo con "clasico") y un script al final con los adornos. Va por encima de los demas estilos: si se añade algo nuevo al
   panel, mirar tambien como queda ahi. Sin marcas ni iconos de Microsoft. tests/test_panel.py.
 - Escritura normal (6 oct): `redactor.fusionar_normal` arma la version en minusculas palabra a palabra (lo que el modelo

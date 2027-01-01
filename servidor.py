@@ -1541,8 +1541,8 @@ def aspecto():
 
 
 def huella_panel():
-    """Huella de panel/index.html (cambia con cada version que lo toca y con el aspecto elegido); se recalcula solo si
-    cambia el fichero."""
+    """Huella de panel/index.html (cambia con cada version que lo toca; se recalcula solo si cambia el fichero), con
+    «-clasico» detras si es el aspecto elegido: con eso las paginas abiertas lo cambian sin recargarse."""
     try:
         marca = PANEL_PATH.stat().st_mtime_ns
     except OSError:

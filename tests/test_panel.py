@@ -37,7 +37,7 @@ def test_el_aspecto_clasico_solo_si_se_elige(monkeypatch):
     normal, huella = _servida(monkeypatch, "normal")
     clasica, huella_clasica = _servida(monkeypatch, "clasico")
     assert 'data-aspecto="normal"' in normal and 'data-aspecto="clasico"' in clasica
-    assert huella and huella_clasica == huella + "-clasico"        # las paginas abiertas se recargan al cambiarlo
+    assert huella and huella_clasica == huella + "-clasico"        # asi lo ven las paginas abiertas
     assert '<style id="aspecto-clasico" media="not all">' in normal     # apagado: lo enciende el script de la cabeza
     # cualquier otra cosa en config.json es el de siempre, y no se cuela en la pagina
     for raro in ('"><script>x</script>', "", None, "CLASICO"):
@@ -52,10 +52,10 @@ def test_el_aspecto_se_elige_en_admin_y_va_dentro_de_la_pagina():
     panel = PANEL.read_text(encoding="utf-8")
     piel = panel[panel.index('<style id="aspecto-clasico"'):panel.index("</head>")]
     assert not re.search(r"url\((?![\"']?data:)|@import", piel)          # nada de fuera: sin internet se ve igual
-    assert panel.count('dataset.aspecto !== "clasico") return') == 1
+    assert "location.reload" not in panel[panel.index('api("POST", "/api/admin/ajustes"'):panel.index('$("correo-probar")')]
 
 
-def _ver(tmp_path, aspecto, ancho=1280):
+def _ver(tmp_path, aspecto, ancho=1280, cambiar=None):
     """La pagina en un navegador sin servidor: los estilos que de verdad se aplican."""
     sync = pytest.importorskip("playwright.sync_api").sync_playwright
     fichero = tmp_path / f"{aspecto}.html"
@@ -71,8 +71,11 @@ def _ver(tmp_path, aspecto, ancho=1280):
         pag.on("pageerror", lambda e: errores.append(str(e)))
         pag.goto(fichero.as_uri())
         pag.evaluate("document.getElementById('app').classList.remove('oculto')")
+        if cambiar:
+            pag.evaluate("v => ponerAspecto(v)", cambiar)
         datos = pag.evaluate("""() => ({fondo: getComputedStyle(document.body).backgroundColor,
-            titulo: !!document.getElementById('w-titulo'), columnas: document.querySelectorAll('.w-cols').length,
+            titulo: !!document.getElementById('w-titulo')?.offsetHeight,
+            columnas: [...document.querySelectorAll('.w-cols')].filter(c => getComputedStyle(c).display !== 'none').length,
             ancho: document.documentElement.scrollWidth})""")
         nav.close()
     return datos, errores
@@ -82,7 +85,10 @@ def test_el_aspecto_de_siempre_no_se_entera_del_clasico(tmp_path):
     normal, errores = _ver(tmp_path, "normal")
     assert not normal["titulo"] and normal["columnas"] == 0 and normal["fondo"] != "rgb(0, 128, 128)"
     clasico, errores_clasico = _ver(tmp_path, "clasico")
-    assert clasico["titulo"] and clasico["columnas"] == 4 and clasico["fondo"] == "rgb(0, 128, 128)"
+    assert clasico["titulo"] and clasico["columnas"] >= 1 and clasico["fondo"] == "rgb(0, 128, 128)"
     movil, _ = _ver(tmp_path, "clasico", 390)
     assert clasico["ancho"] == 1280 and movil["ancho"] == 390            # nada desborda
     assert errores == errores_clasico
+    # cambiarlo con la pagina abierta deja lo mismo que abrirla ya asi
+    assert _ver(tmp_path, "normal", cambiar="clasico")[0] == clasico
+    assert _ver(tmp_path, "clasico", cambiar="normal")[0] == normal

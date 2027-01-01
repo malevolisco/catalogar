@@ -583,6 +583,7 @@
   }
 </style>
 <!-- ============ aspecto clásico (Admin → Ajustes): apagado salvo que el servidor ponga data-aspecto="clasico" ============ -->
+<style>html:not([data-aspecto="clasico"]) :is(#w-titulo, .w-cols) { display:none; }</style>
 <style id="aspecto-clasico" media="not all">
 :root{
   --i-hundido:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M0 0h6v6H0z'/%3E%3Cpath fill='%23808080' d='M0 0h5v1H1v4H0z'/%3E%3Cpath fill='%23dfdfdf' d='M1 1h4v4H1z'/%3E%3Cpath fill='%23000' d='M1 1h3v1H2v2H1z'/%3E%3C/svg%3E");
@@ -1783,8 +1784,13 @@ table.tabla tr.fallo td { background:#fff; }
     else if (!locsAbierto && location.hash.startsWith("#localizadores/")) { locsAbierto = true; irA("localizadores"); }
 
     // Catalogator se ha actualizado y esta pagina es la de antes: se recarga, salvo a mitad de escribir
-    if (d.panel && HUELLA_PANEL !== "__HUELLA_" + "PANEL__" && d.panel !== HUELLA_PANEL && !editando.size
+    const sinAspecto = h => h.replace(/-clasico$/, "");
+    if (d.panel && HUELLA_PANEL !== "__HUELLA_" + "PANEL__" && sinAspecto(d.panel) !== sinAspecto(HUELLA_PANEL) && !editando.size
         && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) { location.reload(); return; }
+
+    // otro aspecto elegido en Admin desde otra pagina: se cambia aqui sin recargar
+    const aspecto = /-clasico$/.test(d.panel || "") ? "clasico" : "normal";
+    if (d.panel && aspecto !== document.documentElement.dataset.aspecto) ponerAspecto(aspecto);
 
     const trabajando = !!d.trabajando;
     $("pulso").classList.toggle("activa", trabajando);
@@ -3346,8 +3352,7 @@ table.tabla tr.fallo td { background:#fff; }
     try {
       const r = await api("POST", "/api/admin/ajustes", { valores, agenda: leerAgenda() });
       avisar("Ajustes guardados.");
-      // otro aspecto: se ve al recargar (las demás páginas abiertas se recargan solas, por la huella)
-      if (valores.aspecto && valores.aspecto !== document.documentElement.dataset.aspecto) { location.reload(); return; }
+      if (valores.aspecto) ponerAspecto(valores.aspecto);
       $("ajustes-estado").textContent = "Guardado " + new Date().toLocaleTimeString().slice(0, 5);
       $("aviso-reinicio").innerHTML = r.reiniciar ? `<div class="aviso-reinicio"><span>Para que se aplique ${esc(r.que.join(", "))} hay que reiniciar el servidor.</span><button class="b mini principal" id="reiniciar-ya">Reiniciar ahora</button></div>` : "";
       $("reiniciar-ya")?.addEventListener("click", () => reiniciarServidor().catch(e => avisar(e.message, true)));
@@ -3466,7 +3471,17 @@ table.tabla tr.fallo td { background:#fff; }
 <script>
 /* Aspecto clasico: los adornos que el CSS no puede, barra de titulo y cabeceras de columna. Nada dentro de #lotes ni de las listas. */
 (function () {
-  if (document.documentElement.dataset.aspecto !== "clasico") return;
+  const raiz = document.documentElement;
+  let puestos = false;
+  // cambia el aspecto sin recargar: al guardarlo en Admin y, en las demas paginas abiertas, al verlo en /api/lotes
+  window.ponerAspecto = v => {
+    raiz.dataset.aspecto = v;
+    document.getElementById("aspecto-clasico").media = v === "clasico" ? "all" : "not all";
+    if (v === "clasico" && !puestos) { puestos = true; adornar(); }
+  };
+  if (raiz.dataset.aspecto === "clasico") ponerAspecto("clasico");
+
+  function adornar() {
   const $ = id => document.getElementById(id), app = $("app"), h1 = $("titulo-vista"), main = document.querySelector("main");
   const t = document.createElement("div");
   t.id = "w-titulo"; t.setAttribute("aria-hidden", "true");
@@ -3503,6 +3518,7 @@ table.tabla tr.fallo td { background:#fff; }
     const y = { PageDown: pag, PageUp: -pag, ArrowDown: 40, ArrowUp: -40, Home: -1e6, End: 1e6 }[e.key];
     if (y && main.scrollHeight > main.clientHeight) { e.preventDefault(); main.scrollBy(0, y); }
   });
+  }
 })();
 </script>
 </body>
