@@ -1172,7 +1172,7 @@ table.tabla tr.fallo td { background:#fff; }
       <div class="bloque" style="display:block">
         <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap">
           <label for="reparto">Reparto por correo al terminar <span id="reparto-estado" style="font-weight:400"></span></label>
-          <label class="casilla" title="Fuerza el formal para todos. Quien no está en la agenda ya lo recibe formal siempre; los de la agenda, informal salvo que tengan formal: true en config.json."><input type="checkbox" id="reparto-formal"> Formal</label>
+          <label class="casilla" title="Fuerza el formal para todos. Quien no está en la agenda ya lo recibe formal siempre; los de la agenda, informal salvo que tengan marcado Formal en Admin → Ajustes → Agenda de documentalistas."><input type="checkbox" id="reparto-formal"> Formal</label>
         </div>
         <textarea id="reparto" spellcheck="false" style="min-height:56px; font-family:var(--sans)" placeholder="andrea: 10&#10;pepe: trump, eeuu&#10;resto: yo"></textarea>
         <p class="pista" id="reparto-pista">Una línea por persona, con su nombre de la agenda o su dirección completa: un número (las primeras que queden libres) o palabras separadas por comas (las fichas que las contengan). A quien no está en la agenda le llega en formal. Vacío: no se manda nada.</p>
@@ -1502,7 +1502,7 @@ table.tabla tr.fallo td { background:#fff; }
 <div id="barra-sel" class="oculto">
   <span id="sel-cuenta"></span>
   <select id="sel-destino" aria-label="A quién enviar"></select>
-  <label class="casilla" title="Fuerza el formal para todos. Quien no está en la agenda ya lo recibe formal siempre; los de la agenda, informal salvo que tengan formal: true en config.json."><input type="checkbox" id="sel-formal"> Formal</label>
+  <label class="casilla" title="Fuerza el formal para todos. Quien no está en la agenda ya lo recibe formal siempre; los de la agenda, informal salvo que tengan marcado Formal en Admin → Ajustes → Agenda de documentalistas."><input type="checkbox" id="sel-formal"> Formal</label>
   <button class="b principal mini" id="sel-enviar">Enviar por correo</button>
   <button class="b mini" id="sel-cerrar">Quitar selección</button>
 </div>
@@ -3350,7 +3350,7 @@ table.tabla tr.fallo td { background:#fff; }
         return `<select id="${id}">${opciones.map(o => `<option value="${esc(o.valor)}" ${o.valor === c.valor ? "selected" : ""}>${esc(o.texto)}</option>`).join("")}</select>`;
       }
       if (c.tipo === "secreto") {
-        const hueco = corto ? (c.tiene_valor ? "•••••••• guardada" : "contraseña") : c.tiene_valor ? "•••••••• guardada; escribe para cambiarla" : "sin poner";
+        const hueco = corto ? (c.tiene_valor ? "•••• guardada" : "contraseña") : c.tiene_valor ? "•••••••• guardada; escribe para cambiarla" : "sin poner";
         return `<input type="password" id="${id}" ${nombre} autocomplete="new-password" placeholder="${hueco}">`;
       }
       return `<input type="text" id="${id}" ${nombre} ${corto ? 'placeholder="usuario"' : ""} value="${esc(c.valor ?? "")}" ${c.tipo === "numero" ? 'inputmode="decimal" style="max-width:140px"' : ""}>`;

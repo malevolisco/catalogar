@@ -621,7 +621,7 @@ async def guardar_ajustes(request: Request):
         if opciones and v not in [o[0] for o in opciones] and v != antes.get(clave) and clave != "claude_model":
             raise HTTPException(400, f"{etiqueta}: valor no valido")
         if clave == "servidor_clave" and len(v) < 12:
-            raise HTTPException(400, "La clave de la página tiene que tener al menos 12 caracteres")
+            raise HTTPException(400, "Clave de la página: tiene que tener al menos 12 caracteres")
         cruda[clave] = v
     if "agenda" in datos:
         agenda = {}
