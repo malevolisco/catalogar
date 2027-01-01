@@ -101,6 +101,7 @@ DEFAULTS = {
     "login_al_arrancar": True,
     "servidor_puerto": 8765,
     "servidor_clave": "",
+    "aspecto": "normal",       # de la pagina: normal | clasico (estilo Win 98)
     "correo_servidor": "", "correo_puerto": 587, "correo_usuario": "", "correo_clave": "",
     "correo_remitente": "", "correo_copia": "",
     "correo_html": True,        # correos con version HTML ademas del texto plano

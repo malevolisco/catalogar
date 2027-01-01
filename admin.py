@@ -523,6 +523,10 @@ CAMPOS = [
 
     ("servidor_clave", "Acceso", "Clave de la página", "secreto", "Para entrar desde fuera de este PC. Mínimo 12 caracteres.", None, False),
     ("servidor_puerto", "Acceso", "Puerto", "numero", "", None, True),
+
+    ("aspecto", "Página", "Aspecto de la página", "opcion",
+     "El clásico imita los programas de los años 90. Vale para todo el que entre en la página, también en el móvil; las que "
+     "estén abiertas cambian solas en unos segundos.", [("normal", "El de siempre"), ("clasico", "Clásico, estilo Win 98")], False),
 ]
 SECRETOS = {c[0] for c in CAMPOS if c[3] == "secreto"}
 
