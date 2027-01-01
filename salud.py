@@ -528,5 +528,5 @@ def ver_informe():
 def enviar_informe():
     asunto, texto = informe_semanal()
     if not _mandar(_destinos_informe(), asunto, texto):
-        raise HTTPException(400, "No se ha podido mandar: revisa el correo en Ajustes (y que haya tu dirección en «correo_copia»)")
+        raise HTTPException(400, "No se ha podido mandar: revisa el correo en Ajustes (y que esté puesta «Tu dirección»)")
     return {"ok": True}

@@ -411,123 +411,143 @@ def reiniciar():
 # ====================================================================== ajustes
 # (clave, grupo, etiqueta, tipo, ayuda, opciones, pide_reinicio)
 CAMPOS = [
+    # ---- a la vista
     ("redactor", "Redacción", "Cerebro que redacta", "opcion",
      "Claude Code usa tu suscripción; la API de Anthropic y ChatGPT, una clave de pago por uso. El criterio, los ejemplos "
-     "y las comprobaciones son los mismos con cualquiera.",
+     "y las comprobaciones son los mismos con cualquiera. La clave de ChatGPT se pone en Opciones avanzadas → Otros cerebros.",
      [("claude_code", "Claude (Claude Code)"), ("api", "Claude (API de Anthropic)"), ("openai", "ChatGPT (OpenAI o Azure)")], False),
     ("claude_model", "Redacción", "Modelo (Claude Code)", "opcion", "", [("sonnet", "Sonnet"), ("opus", "Opus"), ("haiku", "Haiku")], False),
     ("claude_token", "Redacción", "Token de Claude Code (dura un año)", "secreto",
      "Para que la sesión no caduque. En el equipo de Catalogator abre una ventana de comandos, escribe  claude setup-token, "
      "entra con tu cuenta y pega aquí el token que te da.", None, False),
     ("api_key", "Redacción", "Clave de la API", "secreto", "Para redactar con la API, o de reserva si Claude Code pierde la sesión.", None, False),
-    ("api_reserva", "Redacción", "Usar la API de reserva si Claude Code pierde la sesión", "si_no",
-     "Solo si hay clave de la API. Cuesta céntimos por ficha y evita que la cola se pare.", None, False),
-    ("api_model", "Redacción", "Modelo (API)", "texto", "", None, False),
-    ("openai_key", "Redacción", "Clave de ChatGPT", "secreto", "La de OpenAI, o la de Azure OpenAI si usáis el de la empresa.", None, False),
-    ("openai_model", "Redacción", "Modelo (ChatGPT)", "texto", "Por ejemplo gpt-5-mini o gpt-5. En Azure da igual: manda el despliegue.", None, False),
-    ("openai_url", "Redacción", "Dirección de Azure OpenAI", "texto",
-     "Vacía para OpenAI. Para Azure, la dirección completa del despliegue que os den en informática "
-     "(…openai.azure.com/openai/deployments/NOMBRE/chat/completions?api-version=…).", None, False),
-    ("reglas", "Redacción", "Criterio base", "opcion", "El ligero es el mismo criterio en la mitad de tamaño.",
-     [("reglas_patrones.md", "Completo (reglas_patrones.md)"), ("reglas_ligeras.md", "Ligero (reglas_ligeras.md)")], False),
-    ("acortar_comment", "Redacción", "Acortar el COMMENT si se pasa", "si_no", "Segunda pasada automática.", None, False),
-    ("miniaturas", "Redacción", "Fotogramas que se mandan al modelo", "numero", "0 = ninguno.", None, False),
-    ("reintentos_auto", "Lotes", "Reintentos automáticos de un fallo pasajero", "numero",
-     "Navegador cerrado o colgado, página que tarda, Claude que no contesta a tiempo: la ficha se vuelve a "
-     "intentar dentro del mismo lote. 0 = nunca.", None, False),
-    ("colas", "Redacción", "Fichas que se redactan a la vez", "numero",
-     "De 1 a 4. Con varios encargos a la vez, avanzan todos a la par. Cada una más gasta antes el límite de uso "
-     "de Claude y más memoria de la Raspberry: 3 es un buen punto.", None, True),
-    ("poda_aprobadas", "Redacción", "Podar las aprobadas cada noche", "si_no",
-     "Retira las repetidas, las que chocan con el criterio de ahora y las que en 30 días no se han usado. "
-     "No borra: quedan en Aprobadas → Retiradas y se pueden recuperar.", None, False),
-    ("ejemplos_por_ficha", "Redacción", "Fichas aprobadas que acompañan a cada envío", "numero",
-     "Solo las más parecidas al envío; así puedes aprobar todas las que quieras sin alargar la redacción.", None, False),
-    ("aprender_correcciones", "Redacción", "Aprender de mis correcciones", "si_no",
-     "Al aprobar una ficha que has corregido, propone la regla que enseña (Reglas → Sugerencias). Nunca la añade sola.", None, False),
-    ("reglas_auto_criterio", "Redacción", "Pasar solas al criterio las reglas asentadas", "si_no",
-     "Una regla de Mis reglas que lleva unos días sin tocarse pasa a su sitio del criterio y sale de Mis reglas. Se puede deshacer.", None, False),
-    ("reglas_auto_dias", "Redacción", "Días para dar una regla por asentada", "numero", "", None, False),
-    ("escenas", "Redacción", "Reconocer escenas con el clasificador local", "si_no", "", None, False),
-    ("escenas_modelo", "Redacción", "Modelo de reconocimiento de imágenes", "opcion",
-     "El ligero ocupa la cuarta parte y reconoce más rápido cada fotograma; al cambiarlo se vuelve a entrenar solo.",
-     [("ligero", "Ligero (rápido, recomendado)"), ("completo", "Completo")], True),
-    ("escenas_entrenar_auto", "Redacción", "Volver a entrenar las imágenes solo", "si_no",
-     "Cuando hay imágenes nuevas (fichas aprobadas o subidas), unos minutos después.", None, False),
 
+    ("correo_copia", "Correo", "Tu dirección (\"yo\")", "texto", "Recibe copia de los envíos y los avisos de fallos, y es \"yo\" en los repartos.", None, False),
     ("correo_usuario", "Correo", "Cuenta de correo de Catalogator", "texto", "La dirección desde la que se envía y en la que se reciben las peticiones.", None, True),
     ("correo_clave", "Correo", "Contraseña de aplicación", "secreto", "En Gmail: Cuenta de Google → Seguridad → Contraseñas de aplicaciones.", None, True),
-    ("correo_servidor", "Correo", "Servidor de salida (SMTP)", "texto", "", None, False),
-    ("correo_puerto", "Correo", "Puerto SMTP", "numero", "", None, False),
-    ("correo_imap", "Correo", "Servidor de entrada (IMAP)", "texto", "", None, True),
-    ("correo_imap_puerto", "Correo", "Puerto IMAP", "numero", "", None, True),
-    ("correo_remitente", "Correo", "Nombre o dirección del remitente", "texto", "Vacío: la cuenta de correo.", None, False),
-    ("correo_copia", "Correo", "Tu dirección (\"yo\")", "texto", "Recibe copia y es \"yo\" en los repartos.", None, False),
     ("correo_buzon_minutos", "Correo", "Mirar el buzón cada (minutos)", "numero", "0 = no mirar el correo.", None, True),
-    ("correo_dominios", "Correo", "Dominios que pueden pedir fichas", "lista", "Separados por comas, por ejemplo: rtve.es", None, False),
-    ("correo_html", "Correo", "Correos con diseño (HTML)", "si_no", "", None, False),
-    ("correo_saludos", "Correo", "Saludo y despedida en los informales", "si_no", "", None, False),
 
-    ("navegador_oculto", "Agencias", "Navegador de las agencias oculto", "si_no", "Trabaja fuera de la pantalla; solo aparece si hace falta que inicies sesión o pases una verificación.", None, True),
-    ("agencias_solo_texto", "Agencias", "Cargar solo el texto de las agencias", "si_no",
-     "Sin vídeo, imágenes ni tipos de letra: las páginas cargan antes. Si una agencia dejara de leerse bien, apágalo.", None, True),
-    ("reuters_xml", "Agencias", "Leer Reuters por su XML", "si_no",
-     "Descarga el XML de cada ficha (botón XML): guion completo y restricciones exactas. Si falla, se lee la página como antes.", None, False),
-    ("ap_datos", "Agencias", "Leer AP por sus datos", "si_no",
-     "Usa los datos que la página de AP recibe por detrás: guion completo y restricción exacta. Si faltan, se lee la página como antes.", None, False),
-    ("login_auto", "Agencias", "Iniciar sesión sola si caduca", "si_no",
-     "Con el usuario y la contraseña de abajo. Un intento cada media hora como mucho, para no bloquear la cuenta; "
-     "si pide un código o no entra, te llega un correo.", None, False),
     ("reuters_usuario", "Agencias", "Reuters: usuario", "texto", "", None, False),
-    ("reuters_clave", "Agencias", "Reuters: contraseña", "secreto",
-     "Se guarda solo en este equipo, como la del correo. Nunca se muestra en la página ni va en las copias por correo.", None, False),
+    ("reuters_clave", "Agencias", "Reuters: contraseña", "secreto", "", None, False),
     ("ap_usuario", "Agencias", "AP: usuario", "texto", "", None, False),
     ("ap_clave", "Agencias", "AP: contraseña", "secreto", "", None, False),
     ("ebu_usuario", "Agencias", "EBU: usuario", "texto", "", None, False),
-    ("ebu_clave", "Agencias", "EBU: contraseña", "secreto", "", None, False),
-    ("navegador", "Agencias", "Navegador", "opcion", "", [("auto", "Automático (Chrome, si no Edge)"), ("chrome", "Chrome"), ("msedge", "Edge"), ("chromium", "Chromium")], True),
-    ("espera_login", "Agencias", "Segundos de espera para iniciar sesión a mano", "numero", "0 = no esperar.", None, False),
-    ("ebu", "Agencias", "EBU News Exchange activado", "si_no", "", None, True),
-    ("comprobar_sesion_al_arrancar", "Agencias", "Comprobar la sesión al arrancar", "si_no", "", None, False),
-    ("comprobar_sesion_horas", "Agencias", "Volver a comprobarla cada (horas)", "numero",
-     "Con la cola quieta. Si ha caducado y tienes guardados usuario y contraseña, entra sola; si no, te avisa. 0 = nunca.", None, False),
+    ("ebu_clave", "Agencias", "EBU: contraseña", "secreto",
+     "Las contraseñas se guardan solo en este equipo, como la del correo. Nunca se muestran en la página ni van en las copias por correo.", None, False),
 
-    ("lote_max_envios", "Lotes", "Envíos máximos por lote", "numero", "Una lista más grande se trocea.", None, False),
-    ("ya_hecha_dias", "Lotes", "Días en que un Reuters ya hecho se reutiliza", "numero", "", None, False),
-    ("script_max_paginas", "Lotes", "Páginas máximas del script", "numero", "Más, y la ficha lleva ALERTA.", None, False),
-
-    ("salud_avisos", "Salud e informes", "Avisarme por correo si algo falla", "si_no",
+    ("salud_avisos", "Avisos e informes", "Avisarme por correo si algo falla", "si_no",
      "Llega a «Tu dirección» cuando algo deja de ir bien y cuando se arregla; no se repite cada hora.", None, False),
-    ("salud_diario", "Salud e informes", "Correo diario de «sigo vivo»", "si_no",
+    ("salud_diario", "Avisos e informes", "Correo diario de «sigo vivo»", "si_no",
      "Una línea con lo de ayer. Si un día no llega, el equipo está apagado o sin internet.", None, False),
-    ("salud_hora", "Salud e informes", "Hora del correo diario", "texto", "Por ejemplo 08:00. El informe semanal sale los lunes a esta hora.", None, False),
-    ("salud_cada_minutos", "Salud e informes", "Minutos entre chequeos", "numero", "", None, False),
-    ("informe_semanal", "Salud e informes", "Informe semanal", "si_no", "Fichas, aprobadas sin tocar, tiempo ahorrado y consumo.", None, False),
-    ("informe_destinatarios", "Salud e informes", "Quién más recibe el informe semanal", "lista",
+    ("salud_hora", "Avisos e informes", "Hora del correo diario", "texto", "Por ejemplo 08:00. El informe semanal sale los lunes a esta hora.", None, False),
+    ("informe_semanal", "Avisos e informes", "Informe semanal", "si_no", "Fichas, aprobadas sin tocar, tiempo ahorrado y consumo.", None, False),
+    ("informe_destinatarios", "Avisos e informes", "Quién más recibe el informe semanal", "lista",
      "Direcciones separadas por comas, además de la tuya.", None, False),
-    ("copias_locales", "Salud e informes", "Copia de seguridad cada noche", "si_no",
-     "A las 03:00, en la carpeta copias del equipo. Se guardan las últimas.", None, False),
-    ("copias_guardar", "Salud e informes", "Copias que se guardan", "numero", "", None, False),
-    ("copia_correo_semanal", "Salud e informes", "Copia semanal a mi correo", "si_no",
-     "Los lunes, sin contraseñas. Es la que te salva si se estropea la tarjeta de la Raspberry.", None, False),
-    ("nube_cerebro", "Salud e informes", "Mandar lo aprendido a Catalogator en la nube", "si_no",
-     "Cada noche, las aprobadas y los ajustes (sin contraseñas) a la propia cuenta de correo, para la versión "
-     "que funciona sin este equipo (NUBE.md).", None, False),
-    ("informe_minutos_a_mano", "Salud e informes", "Minutos por ficha a mano", "numero", "Para calcular el tiempo ahorrado.", None, False),
-    ("informe_minutos_revision", "Salud e informes", "Minutos de revisión por ficha", "numero", "", None, False),
-
-    ("precio_kwh", "Consumo", "Precio de la luz (€/kWh)", "numero", "El de vuestra factura; sirve para calcular el coste en Admin.", None, False),
-    ("consumo_vatios_reposo", "Consumo", "Vatios en reposo", "numero",
-     "Solo si el equipo no puede medirse a sí mismo (una Raspberry Pi 5 sí puede). 0 = 3 W en una Raspberry, 40 W en un PC.", None, False),
-    ("consumo_vatios_carga", "Consumo", "Vatios trabajando", "numero", "0 = 9 W en una Raspberry, 90 W en un PC.", None, False),
-
-    ("servidor_clave", "Acceso", "Clave de la página", "secreto", "Para entrar desde fuera de este PC. Mínimo 12 caracteres.", None, False),
-    ("servidor_puerto", "Acceso", "Puerto", "numero", "", None, True),
 
     ("aspecto", "Página", "Aspecto de la página", "opcion",
      "El clásico imita los programas de los años 90. Vale para todo el que entre en la página, también en el móvil; las que "
      "estén abiertas cambian solas en unos segundos.", [("normal", "El de siempre"), ("clasico", "Clásico, estilo Win 98")], False),
+    ("servidor_clave", "Página", "Clave de la página", "secreto", "Para entrar desde fuera de este PC. Mínimo 12 caracteres.", None, False),
+
+    # ---- opciones avanzadas: plegadas en la pagina (GRUPOS_AVANZADOS)
+    ("api_reserva", "Otros cerebros (API y ChatGPT)", "Usar la API de reserva si Claude Code pierde la sesión", "si_no",
+     "Solo si hay clave de la API. Cuesta céntimos por ficha y evita que la cola se pare.", None, False),
+    ("api_model", "Otros cerebros (API y ChatGPT)", "Modelo (API)", "texto", "", None, False),
+    ("openai_key", "Otros cerebros (API y ChatGPT)", "Clave de ChatGPT", "secreto", "La de OpenAI, o la de Azure OpenAI si usáis el de la empresa.", None, False),
+    ("openai_model", "Otros cerebros (API y ChatGPT)", "Modelo (ChatGPT)", "texto", "Por ejemplo gpt-5-mini o gpt-5. En Azure da igual: manda el despliegue.", None, False),
+    ("openai_url", "Otros cerebros (API y ChatGPT)", "Dirección de Azure OpenAI", "texto",
+     "Vacía para OpenAI. Para Azure, la dirección completa del despliegue que os den en informática "
+     "(…openai.azure.com/openai/deployments/NOMBRE/chat/completions?api-version=…).", None, False),
+
+    ("reglas", "Criterio y aprendizaje", "Criterio base", "opcion", "El ligero es el mismo criterio en la mitad de tamaño.",
+     [("reglas_patrones.md", "Completo (reglas_patrones.md)"), ("reglas_ligeras.md", "Ligero (reglas_ligeras.md)")], False),
+    ("acortar_comment", "Criterio y aprendizaje", "Acortar el COMMENT si se pasa", "si_no", "Segunda pasada automática.", None, False),
+    ("ejemplos_por_ficha", "Criterio y aprendizaje", "Fichas aprobadas que acompañan a cada envío", "numero",
+     "Solo las más parecidas al envío; así puedes aprobar todas las que quieras sin alargar la redacción.", None, False),
+    ("poda_aprobadas", "Criterio y aprendizaje", "Podar las aprobadas cada noche", "si_no",
+     "Retira las repetidas, las que chocan con el criterio de ahora y las que en 30 días no se han usado. "
+     "No borra: quedan en Aprobadas → Retiradas y se pueden recuperar.", None, False),
+    ("aprender_correcciones", "Criterio y aprendizaje", "Aprender de mis correcciones", "si_no",
+     "Al aprobar una ficha que has corregido, propone la regla que enseña (Reglas → Sugerencias). Nunca la añade sola.", None, False),
+    ("reglas_auto_criterio", "Criterio y aprendizaje", "Pasar solas al criterio las reglas asentadas", "si_no",
+     "Una regla de Mis reglas que lleva unos días sin tocarse pasa a su sitio del criterio y sale de Mis reglas. Se puede deshacer.", None, False),
+    ("reglas_auto_dias", "Criterio y aprendizaje", "Días para dar una regla por asentada", "numero", "", None, False),
+
+    ("colas", "Cola y lotes", "Fichas que se redactan a la vez", "numero",
+     "De 1 a 4. Con varios encargos a la vez, avanzan todos a la par. Cada una más gasta antes el límite de uso "
+     "de Claude y más memoria de la Raspberry: 3 es un buen punto.", None, True),
+    ("lote_max_envios", "Cola y lotes", "Envíos máximos por lote", "numero", "Una lista más grande se trocea.", None, False),
+    ("reintentos_auto", "Cola y lotes", "Reintentos automáticos de un fallo pasajero", "numero",
+     "Navegador cerrado o colgado, página que tarda, Claude que no contesta a tiempo: la ficha se vuelve a "
+     "intentar dentro del mismo lote. 0 = nunca.", None, False),
+    ("ya_hecha_dias", "Cola y lotes", "Días en que un Reuters ya hecho se reutiliza", "numero", "", None, False),
+    ("script_max_paginas", "Cola y lotes", "Páginas máximas del script", "numero", "Más, y la ficha lleva ALERTA.", None, False),
+
+    ("escenas", "Imágenes", "Reconocer escenas con el clasificador local", "si_no", "", None, False),
+    ("escenas_modelo", "Imágenes", "Modelo de reconocimiento de imágenes", "opcion",
+     "El ligero ocupa la cuarta parte y reconoce más rápido cada fotograma; al cambiarlo se vuelve a entrenar solo.",
+     [("ligero", "Ligero (rápido, recomendado)"), ("completo", "Completo")], True),
+    ("escenas_entrenar_auto", "Imágenes", "Volver a entrenar las imágenes solo", "si_no",
+     "Cuando hay imágenes nuevas (fichas aprobadas o subidas), unos minutos después.", None, False),
+    ("miniaturas", "Imágenes", "Fotogramas que se mandan al modelo", "numero", "0 = ninguno.", None, False),
+
+    ("correo_dominios", "Detalles del correo", "Dominios que pueden pedir fichas", "lista", "Separados por comas, por ejemplo: rtve.es", None, False),
+    ("correo_saludos", "Detalles del correo", "Saludo y despedida en los informales", "si_no", "", None, False),
+    ("correo_html", "Detalles del correo", "Correos con diseño (HTML)", "si_no", "", None, False),
+    ("correo_remitente", "Detalles del correo", "Nombre o dirección del remitente", "texto", "Vacío: la cuenta de correo.", None, False),
+    ("correo_servidor", "Detalles del correo", "Servidor de salida (SMTP)", "texto", "", None, False),
+    ("correo_puerto", "Detalles del correo", "Puerto SMTP", "numero", "", None, False),
+    ("correo_imap", "Detalles del correo", "Servidor de entrada (IMAP)", "texto", "", None, True),
+    ("correo_imap_puerto", "Detalles del correo", "Puerto IMAP", "numero", "", None, True),
+
+    ("login_auto", "Sesión y lectura de las agencias", "Iniciar sesión sola si caduca", "si_no",
+     "Con el usuario y la contraseña de la sección Agencias. Un intento cada media hora como mucho, para no bloquear la cuenta; "
+     "si pide un código o no entra, te llega un correo.", None, False),
+    ("comprobar_sesion_al_arrancar", "Sesión y lectura de las agencias", "Comprobar la sesión al arrancar", "si_no", "", None, False),
+    ("comprobar_sesion_horas", "Sesión y lectura de las agencias", "Volver a comprobarla cada (horas)", "numero",
+     "Con la cola quieta. Si ha caducado y tienes guardados usuario y contraseña, entra sola; si no, te avisa. 0 = nunca.", None, False),
+    ("espera_login", "Sesión y lectura de las agencias", "Segundos de espera para iniciar sesión a mano", "numero", "0 = no esperar.", None, False),
+    ("ebu", "Sesión y lectura de las agencias", "EBU News Exchange activado", "si_no", "", None, True),
+    ("reuters_xml", "Sesión y lectura de las agencias", "Leer Reuters por su XML", "si_no",
+     "Descarga el XML de cada ficha (botón XML): guion completo y restricciones exactas. Si falla, se lee la página como antes.", None, False),
+    ("ap_datos", "Sesión y lectura de las agencias", "Leer AP por sus datos", "si_no",
+     "Usa los datos que la página de AP recibe por detrás: guion completo y restricción exacta. Si faltan, se lee la página como antes.", None, False),
+    ("agencias_solo_texto", "Sesión y lectura de las agencias", "Cargar solo el texto de las agencias", "si_no",
+     "Sin vídeo, imágenes ni tipos de letra: las páginas cargan antes. Si una agencia dejara de leerse bien, apágalo.", None, True),
+    ("navegador", "Sesión y lectura de las agencias", "Navegador", "opcion", "", [("auto", "Automático (Chrome, si no Edge)"), ("chrome", "Chrome"), ("msedge", "Edge"), ("chromium", "Chromium")], True),
+    ("navegador_oculto", "Sesión y lectura de las agencias", "Navegador de las agencias oculto", "si_no", "Trabaja fuera de la pantalla; solo aparece si hace falta que inicies sesión o pases una verificación.", None, True),
+
+    ("copias_locales", "Copias y nube", "Copia de seguridad cada noche", "si_no",
+     "A las 03:00, en la carpeta copias del equipo. Se guardan las últimas.", None, False),
+    ("copias_guardar", "Copias y nube", "Copias que se guardan", "numero", "", None, False),
+    ("copia_correo_semanal", "Copias y nube", "Copia semanal a mi correo", "si_no",
+     "Los lunes, sin contraseñas. Es la que te salva si se estropea la tarjeta de la Raspberry.", None, False),
+    ("nube_cerebro", "Copias y nube", "Mandar lo aprendido a Catalogator en la nube", "si_no",
+     "Cada noche, las aprobadas y los ajustes (sin contraseñas) a la propia cuenta de correo, para la versión "
+     "que funciona sin este equipo (NUBE.md).", None, False),
+
+    ("precio_kwh", "Consumo y cálculos", "Precio de la luz (€/kWh)", "numero", "El de vuestra factura; sirve para calcular el coste en Admin.", None, False),
+    ("consumo_vatios_reposo", "Consumo y cálculos", "Vatios en reposo", "numero",
+     "Solo si el equipo no puede medirse a sí mismo (una Raspberry Pi 5 sí puede). 0 = 3 W en una Raspberry, 40 W en un PC.", None, False),
+    ("consumo_vatios_carga", "Consumo y cálculos", "Vatios trabajando", "numero", "0 = 9 W en una Raspberry, 90 W en un PC.", None, False),
+    ("informe_minutos_a_mano", "Consumo y cálculos", "Minutos por ficha a mano", "numero", "Para calcular el tiempo ahorrado.", None, False),
+    ("informe_minutos_revision", "Consumo y cálculos", "Minutos de revisión por ficha", "numero", "", None, False),
+
+    ("salud_cada_minutos", "Equipo", "Minutos entre chequeos", "numero", "", None, False),
+    ("servidor_puerto", "Equipo", "Puerto", "numero", "", None, True),
 ]
+# Lo tecnico va plegado en "Opciones avanzadas" (Adrián, 01/01/2027); el resto, a la vista. De cada seccion, que hay dentro.
+GRUPOS_AVANZADOS = {
+    "Otros cerebros (API y ChatGPT)": "modelos, ChatGPT y la API de reserva",
+    "Criterio y aprendizaje": "criterio base, fichas aprobadas y reglas que aprende",
+    "Cola y lotes": "fichas a la vez, tamaño de los lotes y reintentos",
+    "Imágenes": "reconocer escenas y fotogramas",
+    "Detalles del correo": "quién puede pedir fichas, saludo, diseño y servidores",
+    "Sesión y lectura de las agencias": "entrar sola, cómo se lee cada una y navegador",
+    "Copias y nube": "copias de seguridad y Catalogator en la nube",
+    "Consumo y cálculos": "precio de la luz, vatios y tiempo ahorrado",
+    "Equipo": "chequeos y puerto",
+}
 SECRETOS = {c[0] for c in CAMPOS if c[3] == "secreto"}
 
 
@@ -566,7 +586,7 @@ def ver_ajustes():
         campos.append({"clave": clave, "grupo": grupo, "etiqueta": etiqueta, "tipo": tipo, "ayuda": ayuda,
                        "opciones": [{"valor": v, "texto": t} for v, t in (opciones or [])],
                        "valor": valor, "tiene_valor": tiene, "reinicio": reinicio})
-    return {"campos": campos, "agenda": _agenda_lista(cruda)}
+    return {"campos": campos, "avanzados": GRUPOS_AVANZADOS, "agenda": _agenda_lista(cruda)}
 
 
 def _convertir(tipo, valor, etiqueta):

@@ -253,9 +253,23 @@
   .campo-aj { display:grid; grid-template-columns:minmax(200px, 300px) 1fr; gap:6px 16px; align-items:start; padding:8px 0; border-top:1px solid var(--linea); }
   .campo-aj:first-of-type { border-top:0; }
   .campo-aj .nom { font-size:14px; padding-top:6px; }
-  .campo-aj .ayuda { font-size:12.5px; color:var(--gris); margin-top:3px; }
+  .campo-aj .ayuda { font-size:12.5px; color:var(--gris); margin-top:3px; overflow-wrap:anywhere; }
   .campo-aj .reinicio { font-size:11.5px; color:var(--espera); }
   .campo-aj input[type=checkbox] { width:18px; height:18px; margin-top:7px; accent-color:var(--tinta); }
+  .campo-aj .par-acceso { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  /* opciones avanzadas: un bloque plegado, con sus secciones plegadas dentro */
+  .aj-avanzadas summary { display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; cursor:pointer; list-style:none; position:relative; padding-left:18px; }
+  .aj-avanzadas summary::-webkit-details-marker { display:none; }
+  .aj-avanzadas summary::before { content:""; position:absolute; left:2px; top:.5em; width:6px; height:6px; border-right:1.6px solid var(--gris); border-bottom:1.6px solid var(--gris); transform:rotate(-45deg); }
+  .aj-avanzadas[open] > summary::before, .aj-seccion[open] > summary::before { transform:rotate(45deg); }
+  .aj-avanzadas summary b { font-weight:600; font-size:15px; }
+  .aj-avanzadas summary span { font-size:13px; color:var(--gris); }
+  #form-avanzadas { margin-top:12px; }
+  .aj-seccion { border-top:1px solid var(--linea); }
+  .aj-seccion > summary { padding-top:11px; padding-bottom:11px; }
+  .aj-seccion > summary::before { top:calc(11px + .5em); }
+  .aj-seccion > summary b { font-size:14px; }
+  .aj-seccion > .aj-campos { padding:0 0 10px 18px; }
   table.tabla { width:100%; border-collapse:collapse; font-size:13.5px; }
   table.tabla th { text-align:left; font-weight:600; font-size:12.5px; color:var(--gris); padding:7px 8px; border-bottom:1px solid var(--linea); white-space:nowrap; }
   table.tabla td { padding:7px 8px; border-bottom:1px solid var(--linea); vertical-align:top; }
@@ -281,7 +295,8 @@
   #tooltip { position:fixed; z-index:9; background:var(--tinta); color:var(--hoja); font-size:12.5px; padding:5px 9px; border-radius:var(--radio); pointer-events:none; white-space:nowrap; }
 
   @media (max-width:720px) {
-    .campo-aj { grid-template-columns:1fr; }
+    .campo-aj { grid-template-columns:minmax(0,1fr); }
+    .aj-seccion > .aj-campos { padding-left:0; }
     .rejilla { grid-template-columns:1fr; }
     .campo { grid-template-columns:1fr; }
     .campo .cuenta { padding-top:0; }
@@ -920,6 +935,10 @@ main > section > .pista { margin-bottom:8px !important; max-width:none; }
 .luz { border:1px solid #000; } .luz.bien { background:#008000; } .luz.mal { background:#ff0000; }
 .visor-barra input[type=text], table.tabla td input[type=text], table.tabla td select, .grafico-ag .val { font-size:12px; }
 .ajustes-grupo { margin:0; } .ajustes-grupo legend { position:absolute; top:-8px; left:8px; margin:0; padding:0 4px; background:var(--cara); font-size:12px; line-height:16px; font-weight:400; }
+.aj-avanzadas summary { padding-left:16px; cursor:default; } .aj-avanzadas summary b, .aj-avanzadas summary span { font-size:12px; color:#000; } .aj-avanzadas .aj-seccion > summary b { font-weight:400; } .aj-avanzadas .aj-seccion > summary span { color:#404040; }
+.aj-avanzadas summary::before, .aj-avanzadas[open] > summary::before, .aj-seccion[open] > summary::before { left:0; top:4px; width:9px; height:9px; border:0; transform:none; background:var(--i-mas); } .aj-avanzadas[open] > summary::before, .aj-seccion[open] > summary::before { background:var(--i-menos); }
+.aj-avanzadas summary:focus-visible { outline:1px dotted #000; outline-offset:1px; }
+#form-avanzadas { margin-top:8px; } .aj-seccion { border-top:1px solid #808080; box-shadow:inset 0 1px #fff; } .aj-seccion > summary { padding-top:6px; padding-bottom:6px; } .aj-seccion > summary::before, .aj-seccion[open] > summary::before { top:10px !important; } .aj-seccion > .aj-campos { padding-left:16px; }
 .campo-aj { padding:7px 0; box-shadow:inset 0 1px #fff; } .campo-aj:first-of-type { box-shadow:none; } .campo-aj .nom { padding-top:3px; } .campo-aj input[type=checkbox] { margin-top:5px; }
 table.tabla td:has(> input), table.tabla td:has(> .b) { vertical-align:middle; } table.tabla td > input[type=checkbox] { display:block; margin:auto; }
 .caja:has(> .envoltura-tabla:first-child) { border:0; box-shadow:none; padding:0 !important; }
@@ -1218,7 +1237,7 @@ table.tabla tr.fallo td { background:#fff; }
 
   <!-- ---- fichas aprobadas ---- -->
   <section id="vista-aprobadas" class="oculto">
-    <p class="pista" style="margin:0 0 14px">Estas fichas sirven de modelo. En cada envío entran solo las más parecidas a él (8, se cambia en Admin → Ajustes). Se revisan solas: las repetidas dejan de entrar y las que chocan con el criterio de ahora entran solo si no hay otra igual de parecida.</p>
+    <p class="pista" style="margin:0 0 14px">Estas fichas sirven de modelo. En cada envío entran solo las más parecidas a él (8, se cambia en Admin → Ajustes → Opciones avanzadas → Criterio y aprendizaje). Se revisan solas: las repetidas dejan de entrar y las que chocan con el criterio de ahora entran solo si no hay otra igual de parecida.</p>
     <p class="pista" style="margin:0 0 14px">Aquí se guardan en mayúsculas porque así aprende el programa. Para copiar o mandar una ficha, usa la pestaña Fichas.</p>
     <div class="barra-herr" id="salud-barra"></div>
     <div id="lista-aprobadas"></div>
@@ -1363,7 +1382,7 @@ table.tabla tr.fallo td { background:#fff; }
           </div>
           <div class="caja">
             <h2>Copia de tus datos</h2>
-            <p class="pista" style="margin:0 0 12px">Ajustes, reglas, criterio, fichas aprobadas, imágenes e historial, para llevarlos a otro equipo. Además se hace una sola cada noche (Admin → Salud).</p>
+            <p class="pista" style="margin:0 0 12px">Ajustes, reglas, criterio, fichas aprobadas, imágenes e historial, para llevarlos a otro equipo. Además se hace una sola cada noche (se cambia en Ajustes → Opciones avanzadas → Copias y nube).</p>
             <div class="acciones-admin">
               <a class="b" id="copia-bajar" href="/api/admin/copia" download>Descargar copia</a>
               <button class="b" id="copia-ahora">Hacer copia ahora</button>
@@ -1431,6 +1450,10 @@ table.tabla tr.fallo td { background:#fff; }
         </table></div>
         <div style="margin-top:10px"><button class="b mini" id="agenda-anadir">Añadir persona</button></div>
       </div>
+      <details class="caja aj-avanzadas" id="aj-avanzadas">
+        <summary><b>Opciones avanzadas</b><span>Lo más técnico. Normalmente no hace falta tocarlo.</span></summary>
+        <div id="form-avanzadas"></div>
+      </details>
       <div class="acciones-admin" style="position:sticky; bottom:0; background:var(--papel); padding:12px 0; border-top:1px solid var(--linea)">
         <button class="b principal" id="ajustes-guardar">Guardar ajustes</button>
         <button class="b" id="correo-probar">Probar el correo</button>
@@ -1571,8 +1594,8 @@ table.tabla tr.fallo td { background:#fff; }
       const nombres = Object.keys(a.documentalistas || {});
       agendaNombres = nombres; hayCopia = !!a.copia;
       agenda = a.documentalistas || {}; formales = a.formales || []; copiaDir = a.copia || "";
-      $("reparto-estado").textContent = !a.correo_configurado ? "· correo sin configurar en config.json"
-        : !nombres.length ? "· sin agenda: añade documentalistas en config.json"
+      $("reparto-estado").textContent = !a.correo_configurado ? "· correo sin configurar: Admin → Ajustes → Correo"
+        : !nombres.length ? "· sin agenda: añade documentalistas en Admin → Ajustes"
         : "· conoce a: " + nombres.map(n => formales.includes(n) ? n + " (formal)" : n).join(", ")
           + (a.copia ? ", yo" : "") + " · fuera de la agenda, formal";
       $("reparto").disabled = !a.correo_configurado;
@@ -3222,7 +3245,7 @@ table.tabla tr.fallo td { background:#fff; }
       <div class="consumo-eje"><span>0 h</span><span>Hoy, luz por horas</span><span>23 h</span></div>
       ${dias ? `<table class="consumo-tabla"><tr><th>Día</th><th>Ítems</th><th>Red</th><th>Luz</th></tr>${dias}</table>` : ""}
       <p class="pista" style="margin:10px 0 0">${c.dias_medidos < 2 ? "Las medias se afinan con unos días de medida. " : ""}La red es todo el tráfico del equipo.
-        Precio de la luz: ${num(c.precio_kwh, 3)} €/kWh (se cambia en Ajustes → Consumo).
+        Precio de la luz: ${num(c.precio_kwh, 3)} €/kWh (se cambia en Ajustes → Opciones avanzadas → Consumo y cálculos).
         ${c.fuente === "medido" ? "La placa mide su propio consumo, sin contar el alimentador ni lo que cuelgue de los USB." : "Para el dato exacto, un enchufe con medidor."}</p>`;
   }
 
@@ -3304,25 +3327,51 @@ table.tabla tr.fallo td { background:#fff; }
   // ---- ajustes
   async function pedirAjustes() {
     try { ajustesDatos = await api("GET", "/api/admin/ajustes"); } catch (e) { avisar(e.message, true); return; }
-    const grupos = {};
+    const avanzados = ajustesDatos.avanzados || {}, grupos = {};
     ajustesDatos.campos.forEach(c => (grupos[c.grupo] = grupos[c.grupo] || []).push(c));
-    $("form-ajustes").innerHTML = Object.entries(grupos).map(([g, campos]) => `<div class="caja"><fieldset class="ajustes-grupo"><legend>${esc(g)}</legend>`
-      + campos.map(c => {
-        const id = "aj-" + c.clave;
-        let control;
-        if (c.tipo === "si_no") control = `<input type="checkbox" id="${id}" ${c.valor ? "checked" : ""}>`;
-        else if (c.tipo === "opcion") {
-          const opciones = c.opciones.slice();
-          if (c.valor && !opciones.some(o => o.valor === c.valor)) opciones.push({ valor: c.valor, texto: c.valor });
-          control = `<select id="${id}">${opciones.map(o => `<option value="${esc(o.valor)}" ${o.valor === c.valor ? "selected" : ""}>${esc(o.texto)}</option>`).join("")}</select>`;
-        }
-        else if (c.tipo === "secreto") control = `<input type="password" id="${id}" autocomplete="new-password" placeholder="${c.tiene_valor ? "•••••••• guardada; escribe para cambiarla" : "sin poner"}">`;
-        else control = `<input type="text" id="${id}" value="${esc(c.valor ?? "")}" ${c.tipo === "numero" ? 'inputmode="decimal" style="max-width:140px"' : ""}>`;
-        return `<div class="campo-aj"><label class="nom" for="${id}" style="color:var(--tinta); margin:0">${esc(c.etiqueta)}${c.reinicio ? `<div class="reinicio">se aplica al reiniciar</div>` : ""}</label>
-          <div>${control}${c.ayuda ? `<div class="ayuda">${esc(c.ayuda)}</div>` : ""}</div></div>`;
-      }).join("") + `</fieldset></div>`).join("");
+    const secciones = Object.entries(grupos);
+    $("form-ajustes").innerHTML = secciones.filter(([g]) => !(g in avanzados)).map(([g, campos]) =>
+      `<div class="caja"><fieldset class="ajustes-grupo"><legend>${esc(g)}</legend>${camposAjustes(campos)}</fieldset></div>`).join("");
+    // las avanzadas, plegadas; al volver a pintar (tras guardar) se quedan abiertas las que lo estaban
+    const abiertas = new Set([...$("form-avanzadas").querySelectorAll("details[open]")].map(d => d.dataset.grupo));
+    $("form-avanzadas").innerHTML = secciones.filter(([g]) => g in avanzados).map(([g, campos]) =>
+      `<details class="aj-seccion" data-grupo="${esc(g)}" ${abiertas.has(g) ? "open" : ""}><summary><b>${esc(g)}</b><span>${esc(avanzados[g])}</span></summary>
+        <div class="aj-campos">${camposAjustes(campos)}</div></details>`).join("");
     pintarAgenda(ajustesDatos.agenda);
     $("ajustes-estado").textContent = "";
+  }
+  function camposAjustes(campos) {
+    const control = (c, corto) => {
+      const id = "aj-" + c.clave, nombre = corto ? `aria-label="${esc(c.etiqueta)}"` : "";
+      if (c.tipo === "si_no") return `<input type="checkbox" id="${id}" ${c.valor ? "checked" : ""}>`;
+      if (c.tipo === "opcion") {
+        const opciones = c.opciones.slice();
+        if (c.valor && !opciones.some(o => o.valor === c.valor)) opciones.push({ valor: c.valor, texto: c.valor });
+        return `<select id="${id}">${opciones.map(o => `<option value="${esc(o.valor)}" ${o.valor === c.valor ? "selected" : ""}>${esc(o.texto)}</option>`).join("")}</select>`;
+      }
+      if (c.tipo === "secreto") {
+        const hueco = corto ? (c.tiene_valor ? "•••••••• guardada" : "contraseña") : c.tiene_valor ? "•••••••• guardada; escribe para cambiarla" : "sin poner";
+        return `<input type="password" id="${id}" ${nombre} autocomplete="new-password" placeholder="${hueco}">`;
+      }
+      return `<input type="text" id="${id}" ${nombre} ${corto ? 'placeholder="usuario"' : ""} value="${esc(c.valor ?? "")}" ${c.tipo === "numero" ? 'inputmode="decimal" style="max-width:140px"' : ""}>`;
+    };
+    const fila = (c, etiqueta, dentro, ayuda) => `<div class="campo-aj"><label class="nom" for="aj-${c.clave}" style="color:var(--tinta); margin:0">${esc(etiqueta)}${c.reinicio ? `<div class="reinicio">se aplica al reiniciar</div>` : ""}</label>
+          <div>${dentro}${ayuda ? `<div class="ayuda">${esc(ayuda)}</div>` : ""}</div></div>`;
+    return campos.map((c, i) => {
+      // «Reuters: usuario» y «Reuters: contraseña», en la misma fila
+      const agencia = (x) => x && /: (usuario|contraseña)$/.test(x.etiqueta) ? x.etiqueta.split(":")[0] : "";
+      const a = agencia(c);
+      if (a && a === agencia(campos[i - 1])) return "";
+      if (a && a === agencia(campos[i + 1])) return fila(c, a, `<div class="par-acceso">${control(c, true)}${control(campos[i + 1], true)}</div>`, c.ayuda || campos[i + 1].ayuda);
+      return fila(c, c.etiqueta, control(c), c.ayuda);
+    }).join("");
+  }
+  // un ajuste que no se ha podido guardar («Puerto: tiene que ser un número»): se abre su seccion y se va a el
+  function irAlAjuste(mensaje) {
+    const c = ajustesDatos.campos.find(x => mensaje.startsWith(x.etiqueta + ":")), x = c && $("aj-" + c.clave);
+    if (!x) return;
+    for (let d = x.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+    x.focus({ preventScroll: true }); x.scrollIntoView({ block: "center" });
   }
   function pintarAgenda(agenda) {
     $("tabla-agenda").querySelector("tbody").innerHTML = agenda.map(p => `<tr>
@@ -3357,7 +3406,7 @@ table.tabla tr.fallo td { background:#fff; }
       $("aviso-reinicio").innerHTML = r.reiniciar ? `<div class="aviso-reinicio"><span>Para que se aplique ${esc(r.que.join(", "))} hay que reiniciar el servidor.</span><button class="b mini principal" id="reiniciar-ya">Reiniciar ahora</button></div>` : "";
       $("reiniciar-ya")?.addEventListener("click", () => reiniciarServidor().catch(e => avisar(e.message, true)));
       pedirAjustes(); pedirAgenda();
-    } catch (e) { avisar(e.message, true); }
+    } catch (e) { avisar(e.message, true); irAlAjuste(e.message); }
     $("ajustes-guardar").disabled = false;
   });
   $("correo-probar").addEventListener("click", async () => {

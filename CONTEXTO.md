@@ -45,7 +45,7 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   data URL); con `openai_url` de Azure manda cabecera api-key. Por la jefa (seguridad / IA de la casa); Claude sigue por defecto.
 - `consumo.py` (6 oct): cada minuto trafico de red (psutil o /proc/net/dev) y vatios (Pi 5: vcgencmd pmic_read_adc,
   "medido"; si no, reposo+carga*cpu, "estimado") por horas en cola/consumo.json (90 dias); contar_item() al redactar.
-  Caja "Consumo" en Admin, `precio_kwh` en Ajustes → Consumo.
+  Caja "Consumo" en Admin, `precio_kwh` en Ajustes → Opciones avanzadas → Consumo y cálculos.
 - `salud.py` (7 oct): chequeo cada `salud_cada_minutos` (trabajo, redaccion, agencias, buzon, errores nuevos, disco,
   memoria, temperatura); arreglos solos (worker muerto 2 veces: exit 75; disco < 1 GB: borra miniaturas > 14 dias);
   correo a correo_copia solo al cambiar de estado. Diario "sigo vivo" a `salud_hora`; lunes, informe semanal a
@@ -251,6 +251,9 @@ Herramienta del archivo de RTVE (Adrian, documentalista) que convierte material 
   Bailarin SVG articulado, 10 etapas (J5 1970 a HIStory 1996, Thriller zombi) y 6 numeros (moonwalk, puntas, giro, inclina,
   zombi, asoma) por distintos lados (figuraMJ/numeroMJ/bailarMJ). Boton: cuadrado con P en la esquina. Clic derecho en el boton:
   panel para subir mp3/gif propios (broma/archivos/, fuera del repo y del zip de la app, viaja en la copia); si hay, se usan.
+- Ajustes por secciones (01/01/2027): `admin.CAMPOS` en orden de pantalla; las secciones de `GRUPOS_AVANZADOS` salen plegadas en
+  "Opciones avanzadas". Un ajuste nuevo, por defecto, a las avanzadas. No cambiar el nombre de Redacción, Correo ni Agencias: los
+  citan los correos de aviso, `catalogator.py` e `instalar_pi.sh`.
 - `admin.py`: pestaña Admin (estado, registro en vivo, ajustes de config.json con agenda y Probar correo, historial de
   correos en `cola/correos.jsonl`, estadisticas), reiniciar (sale con codigo 75 y el lanzador lo relanza) y `/local?t=`
   (la ventana de escritorio entra sin clave con el token de CATALOGATOR_TOKEN_LOCAL).

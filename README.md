@@ -187,6 +187,9 @@ La cabecera dice que esta redactando en cada momento, cuantas fichas quedan en c
 **Aspecto.** En Admin → Ajustes → Pagina se elige entre el de siempre y el clasico, estilo Win 98 (`"aspecto": "normal"` o
 `"clasico"` en `config.json`). Es la misma pagina con las mismas funciones y vale para todos los que entran.
 
+**Ajustes.** En Admin → Ajustes se ve lo que se toca de vez en cuando (redaccion, correo, agencias, avisos, pagina y agenda). Lo tecnico
+esta debajo, plegado en "Opciones avanzadas", por secciones. Guardar lo guarda todo, tambien lo plegado.
+
 ## 3d. Fichas aprobadas (el sistema aprende de tus fichas buenas)
 
 Cuando una ficha sale perfecta, se marca y pasa a ser modelo para las siguientes. En cada envío el redactor añade solo las más parecidas a él (`ejemplos_por_ficha`, 8 por defecto): palabras en común entre el envío y la ficha aprobada (nombres, lugares, slug y titular de la agencia), pesando más las raras.
