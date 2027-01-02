@@ -9,6 +9,7 @@ __pycache__/
 # las sesiones abiertas de las agencias y de MediaCentral
 /sesion.json
 /perfil_*/
+/_ventana/
 # las copias de datos (llevan config.json) y lo que habia antes de cargar una
 /catalogator-datos-*.zip
 /catalogator-diagnostico-*.zip
