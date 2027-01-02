@@ -580,6 +580,7 @@
   .puerta { max-width:380px; margin:14vh auto 0; background:var(--hoja); border:1px solid var(--linea); border-radius:14px; padding:30px 30px 26px; box-shadow:0 10px 30px rgba(16,24,40,.08); }
   .puerta-marca { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
   .puerta-marca h1 { margin:0; font-size:21px; }
+  .puerta-marca .entrar-en { display:none; }      /* solo en la barra de titulo del clasico */
   #puerta .b.principal { height:40px; justify-content:center; margin-top:4px; }
 
   /* avisos flotantes */
@@ -972,7 +973,7 @@ table.tabla tr.fallo td { background:#fff; }
 /* ---- ventanas pequeñas: claves, menu, avisos, seleccion ---- */
 .puerta { max-width:340px; margin:22vh auto 0; padding:2px 2px 12px; background:var(--cara); border:2px solid; border-image:var(--i-relieve) 2; box-shadow:none; }
 .puerta-marca { gap:5px; margin:0 0 12px; height:20px; padding:0 4px; background:linear-gradient(90deg,#000080,#1084d0); }
-.puerta-marca h1 { font-size:12px; color:#fff; }
+.puerta-marca h1 { font-size:12px; color:#fff; } .puerta-marca .entrar-en { display:inline; }
 .puerta > *:not(.puerta-marca) { margin-left:12px; margin-right:12px; }
 .puerta p { font-size:12px; color:#000; margin-bottom:12px; }
 #puerta .b.principal { height:25px; width:calc(100% - 24px) !important; }
@@ -1092,7 +1093,7 @@ table.tabla tr.fallo td { background:#fff; }
 
 <!-- ============ clave ============ -->
 <section id="puerta" class="puerta oculto">
-  <div class="puerta-marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg-puerta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7cff"/><stop offset="1" stop-color="#2346b0"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg-puerta)"/><path d="M21.5 10.2A8 8 0 1 0 21.5 21.8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><rect x="20.6" y="14.4" width="3.2" height="3.2" rx="1" fill="#fff"/></svg><h1>Catalogator</h1></div>
+  <div class="puerta-marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg-puerta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7cff"/><stop offset="1" stop-color="#2346b0"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg-puerta)"/><path d="M21.5 10.2A8 8 0 1 0 21.5 21.8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><rect x="20.6" y="14.4" width="3.2" height="3.2" rx="1" fill="#fff"/></svg><h1><span class="entrar-en">Iniciar sesión en </span>Catalogator</h1></div>
   <p>Fichas de archivo a partir del número de envío. Escribe la clave para entrar.</p>
   <label for="clave">Clave</label>
   <div class="clave">

@@ -80,6 +80,8 @@ def _ver(tmp_path, aspecto, ancho=1280, cambiar=None):
             pag.evaluate("v => ponerAspecto(v)", cambiar)
         datos = pag.evaluate("""() => ({fondo: getComputedStyle(document.body).backgroundColor,
             titulo: !!document.getElementById('w-titulo')?.offsetHeight,
+            entrada: (p => { const o = p.classList.contains('oculto'); p.classList.remove('oculto');
+              const t = p.querySelector('h1').innerText; p.classList.toggle('oculto', o); return t; })(document.getElementById('puerta')),
             columnas: [...document.querySelectorAll('.w-cols')].filter(c => getComputedStyle(c).display !== 'none').length,
             ancho: document.documentElement.scrollWidth})""")
         nav.close()
@@ -93,6 +95,7 @@ def test_el_aspecto_de_siempre_no_se_entera_del_clasico(tmp_path):
     assert clasico["titulo"] and clasico["columnas"] >= 1 and clasico["fondo"] == "rgb(0, 128, 128)"
     movil, _ = _ver(tmp_path, "clasico", 390)
     assert clasico["ancho"] == 1280 and movil["ancho"] == 390            # nada desborda
+    assert normal["entrada"] == "Catalogator" and clasico["entrada"] == "Iniciar sesión en Catalogator"
     assert errores == errores_clasico
     # cambiarlo con la pagina abierta deja lo mismo que abrirla ya asi
     assert _ver(tmp_path, "normal", cambiar="clasico")[0] == clasico
