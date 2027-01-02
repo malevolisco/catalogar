@@ -2,6 +2,39 @@ __pycache__/
 *.pyc
 # los ajustes de cada equipo, con sus contraseñas: nunca al repositorio
 /config.json
+/config.tmp
+/catalogator.json
+/mediacentral.json
+/mediacentral_registro.csv
+# las sesiones abiertas de las agencias y de MediaCentral
+/sesion.json
+/perfil_*/
+# las copias de datos (llevan config.json) y lo que habia antes de cargar una
+/catalogator-datos-*.zip
+/catalogator-diagnostico-*.zip
+/cerebro.zip
+/_antes_de_la_copia/
+# lo que se sube desde el trabajo y los correos. estado.json esta en el repositorio vacio, para empezar
+/cola/*
+!/cola/estado.json
+# el registro (lleva direcciones de correo), las fichas hechas y los fotogramas de las agencias
+/catalogator.log*
+/fichas.csv
+/salida/
+/comparacion/
+/miniaturas/
+/fotogramas_prueba/
+/escenas/
+/escenas_auto/
+/escenas_modelo.npz
+/escenas_cache.npz
+/escenas_clases.json
+/escenas_entreno.json
+# lo que se hace solo en cada equipo
+/criterio_cambios.tmp
+/claude_ws/
+/modelos/
+/_anterior/
 # lo del boton prohibido de cada uno: nunca al repositorio
 broma/
 # copias de seguridad automaticas (salud.py): datos y contraseñas

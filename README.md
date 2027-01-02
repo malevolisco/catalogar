@@ -563,7 +563,7 @@ Sacar fotogramas añade unos segundos por envio. Si no interesa, `"escenas_fotog
 
 ## 5. Seguridad
 
-- `config.json` (clave del servidor y, si la usas, token de GitHub), `perfil_chromium/` (sesion de las agencias) y `cola/` (lo que subes desde el trabajo) estan en `.gitignore`. No los subas nunca a ningun repositorio.
+- `config.json` (clave del servidor y, si la usas, token de GitHub), `perfil_chromium/` y `sesion.json` (sesion de las agencias), `cola/` (lo que subes desde el trabajo) y las copias de datos estan en `.gitignore`. No los subas nunca a ningun repositorio. Ojo con `cola/estado.json`: es el unico de esa carpeta que si esta en el repositorio (vacio), asi que git no lo ignora.
 - La clave del servidor es lo unico que separa tu PC de internet mientras Funnel esta activo: larga, exclusiva y no reutilizada. Tras varios intentos fallidos el servidor tarda cada vez mas en contestar. Para dejar de publicar: `tailscale funnel --bg off`.
 - El acceso automatizado a Reuters Connect con tu usuario es responsabilidad tuya frente a la agencia.
 - El texto de los envíos sale a Anthropic a través de tu cuenta Pro, igual que con la extensión.
