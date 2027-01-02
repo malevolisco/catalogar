@@ -10,7 +10,7 @@ import pytest
 RAIZ = Path(__file__).resolve().parent.parent
 PRIVADOS = [
     "config.json", "config.tmp", "catalogator.json", "mediacentral.json", "mediacentral_registro.csv",
-    "sesion.json", "perfil_chromium/Default/Cookies", "perfil_mediacentral/Default/Cookies",
+    "sesion.json", "perfil_chromium/Default/Cookies", "perfil_mediacentral/Default/Cookies", "_ventana/Default/Cookies",
     "catalogator-datos-20270102-0900.zip", "catalogator-diagnostico-20270102-0900.zip", "cerebro.zip",
     "copias/catalogator-datos-20270102-0300.zip", "_antes_de_la_copia/config.json", "debug/volcado.html",
     "cola/correos.jsonl", "cola/ejemplos_uso.json", "cola/estado.tmp", "cola/consumo.json",
