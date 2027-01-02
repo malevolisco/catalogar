@@ -787,7 +787,7 @@ def llamar_api(system, user, timeout=120):
     """Llamada directa a la API de Anthropic con las reglas cacheadas como system."""
     import requests
     if not CFG.get("api_key"):
-        raise RedactorError("redactor=api pero falta api_key en config.json")
+        raise RedactorError("Falta la clave de la API: se pone en Admin → Ajustes → Redacción")
     cuerpo = {
         "model": CFG["api_model"],
         "max_tokens": int(CFG.get("api_max_tokens", 1200)),
@@ -844,7 +844,7 @@ def llamar_openai(system, user, timeout=120):
     import requests
     clave = CFG.get("openai_key")
     if not clave:
-        raise RedactorError("redactor=openai pero falta openai_key en config.json")
+        raise RedactorError("Falta la clave de ChatGPT: se pone en Admin → Ajustes → Opciones avanzadas → Otros cerebros")
     url = (CFG.get("openai_url") or "").strip() or OPENAI_URL
     azure = ".azure.com" in url or "api-version=" in url
     cuerpo = {

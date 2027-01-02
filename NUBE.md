@@ -64,9 +64,9 @@ siquiera tú una vez guardados. No los escribas en ningún otro sitio ni en ning
 
 | Nombre | Qué va dentro |
 |---|---|
-| `CATALOGATOR_CORREO` | La dirección de la cuenta de Catalogator (la de Admin → Correo) |
-| `CATALOGATOR_CLAVE` | Su contraseña de aplicación de Gmail (la misma de Admin → Correo) |
-| `CATALOGATOR_CLAUDE_TOKEN` | El token de un año de tu suscripción de Claude (el de Admin → Redacción → Token de Claude Code) |
+| `CATALOGATOR_CORREO` | La dirección de la cuenta de Catalogator (la de Admin → Ajustes → Correo) |
+| `CATALOGATOR_CLAVE` | Su contraseña de aplicación de Gmail (la misma de Admin → Ajustes → Correo) |
+| `CATALOGATOR_CLAUDE_TOKEN` | El token de un año de tu suscripción de Claude (el de Admin → Ajustes → Redacción → Token de Claude Code) |
 
 Si en Admin no tienes ese token, se saca una vez en un ordenador con Claude Code instalado: abre la
 ventana de comandos, escribe `claude setup-token`, entra con tu cuenta de Claude y copia el código que

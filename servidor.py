@@ -1074,7 +1074,7 @@ class Worker(threading.Thread):
                  "1. En el equipo de Catalogator, en una ventana de comandos: claude setup-token\n"
                  "2. Entra con tu cuenta y copia el token que te da.\n"
                  "3. Pagina de Catalogator → Admin → Ajustes → Redaccion → Token de Claude Code: pegalo y Guardar.\n"
-                 "Con eso la sesion dura un año. (O pon una clave de la API para que redacte con ella mientras.)\n")
+                 "Con eso la sesion dura un año. (O pon ahi mismo una clave de la API, para que redacte con ella mientras.)\n")
         try:
             enviar(CFG, CFG["correo_copia"], "Catalogator: Claude Code sin sesion", texto)
             log(f"Aviso de sesion caducada mandado a {CFG['correo_copia']}")
